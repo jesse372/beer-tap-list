@@ -7,7 +7,7 @@
   "perPage": "auto",
   "rotateSeconds": 10,
   "hideKicked": false,
-  "updated": "2026-11-19T09:20:41.851Z",
+  "updated": "2026-12-06T10:55:49.225Z",
   "taps": [
     {
       "num": 1,
@@ -93,11 +93,10 @@
       "notes": "Extract kit and kilo clone",
       "color": "#FFCA5A",
       "srm": 3,
-      "ready": "",
       "guest": false,
       "icon": "",
-      "level": 100,
-      "status": "pouring"
+      "level": 0,
+      "status": "kicked"
     },
     {
       "num": 7,
@@ -183,15 +182,11 @@
       "notes": "",
       "color": "#DE7C00",
       "srm": 10,
+      "ready": "",
+      "guest": false,
       "icon": "",
       "level": 100,
-      "status": "coming",
-      "custom": [
-        {
-          "k": "",
-          "v": ""
-        }
-      ]
+      "status": "coming"
     },
     {
       "num": 13,
@@ -202,6 +197,8 @@
       "notes": "",
       "color": "#E58500",
       "srm": 9,
+      "ready": "",
+      "guest": false,
       "icon": "",
       "level": 100,
       "status": "coming"
