@@ -1916,7 +1916,19 @@
       var kept = gone.name ? " It's saved in your recipes, so you can put it back later." : "";
       if(!confirm('Remove "' + (gone.name || "this beer") + '" from the list?' + kept)) return;
       if(gone.name) saveToLibrary(gone, true);      /* never lose a recipe */
-      data.taps.splice(i, 1); renderTaps(); touched();
+      data.taps.splice(i, 1);
+      /* Close the gap: the run of taps straight after it moves up one, so removing
+         tap 7 never leaves the board jumping 6 -> 8. Stops at the next gap, so a
+         second bar numbered 11-20 keeps its numbers. */
+      var g = Number(gone.num);
+      if(isFinite(g) && !data.taps.some(function(x){ return Number(x.num) === g; })){
+        for(var k = g + 1; ; k++){
+          var nx = data.taps.filter(function(x){ return Number(x.num) === k; });
+          if(!nx.length) break;
+          nx.forEach(function(x){ x.num = k - 1; });
+        }
+      }
+      sortTaps(); renderTaps(); touched();
     } else if((act === "up" && i > 0) || (act === "down" && i < data.taps.length - 1)){
       /* Swap numbers with the neighbour rather than array slots, so the arrows and the
          number field cannot disagree about the running order. */
