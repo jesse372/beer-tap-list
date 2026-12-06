@@ -7,7 +7,7 @@
   "perPage": "auto",
   "rotateSeconds": 10,
   "hideKicked": false,
-  "updated": "2026-12-06T10:56:19.169Z",
+  "updated": "2026-12-06T10:56:48.515Z",
   "taps": [
     {
       "num": 1,
@@ -97,20 +97,6 @@
       "icon": "pint",
       "level": 100,
       "status": "pouring"
-    },
-    {
-      "num": 7,
-      "name": "Stella Artios",
-      "style": "European Lager",
-      "abv": "3.1",
-      "ibu": "20",
-      "notes": "Extract kit and kilo clone",
-      "color": "#FFCA5A",
-      "srm": 3,
-      "guest": false,
-      "icon": "",
-      "level": 0,
-      "status": "kicked"
     },
     {
       "num": 8,
@@ -286,6 +272,16 @@
       "notes": "Used Prysma Galaxy",
       "color": "#F39C00",
       "srm": 7,
+      "icon": ""
+    },
+    {
+      "name": "Stella Artios",
+      "style": "European Lager",
+      "abv": "3.1",
+      "ibu": "20",
+      "notes": "Extract kit and kilo clone",
+      "color": "#FFCA5A",
+      "srm": 3,
       "icon": ""
     }
   ],
