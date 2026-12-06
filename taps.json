@@ -7,7 +7,7 @@
   "perPage": "auto",
   "rotateSeconds": 10,
   "hideKicked": false,
-  "updated": "2026-12-06T10:56:48.515Z",
+  "updated": "2026-12-06T10:58:54.000Z",
   "taps": [
     {
       "num": 1,
@@ -99,7 +99,7 @@
       "status": "pouring"
     },
     {
-      "num": 8,
+      "num": 7,
       "name": "Juggins NZ Draught",
       "style": "Kentucky Common",
       "abv": "3.5",
@@ -114,7 +114,7 @@
       "status": "pouring"
     },
     {
-      "num": 9,
+      "num": 8,
       "name": "Das Bier ist schön kalt",
       "style": "German Pilsner",
       "abv": "5.3",
@@ -129,7 +129,7 @@
       "status": "pouring"
     },
     {
-      "num": 10,
+      "num": 9,
       "name": "Bru-1 American Pale Ale",
       "style": "",
       "abv": "5.5",
@@ -144,7 +144,7 @@
       "status": "coming"
     },
     {
-      "num": 11,
+      "num": 10,
       "name": "Beach Passion",
       "style": "Cider",
       "abv": "5",
@@ -159,7 +159,7 @@
       "status": "coming"
     },
     {
-      "num": 12,
+      "num": 11,
       "name": "Red Dirt Lager ",
       "style": "Amber Lager",
       "abv": "5.8",
@@ -174,7 +174,7 @@
       "status": "coming"
     },
     {
-      "num": 13,
+      "num": 12,
       "name": "Palm Grease",
       "style": "American IPA",
       "abv": "6.3",
