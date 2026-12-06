@@ -7,7 +7,7 @@
   "perPage": "auto",
   "rotateSeconds": 10,
   "hideKicked": false,
-  "updated": "2026-12-06T10:55:49.225Z",
+  "updated": "2026-12-06T10:56:19.169Z",
   "taps": [
     {
       "num": 1,
@@ -86,6 +86,20 @@
     },
     {
       "num": 6,
+      "name": "Bobcat Lager",
+      "style": "Australasian Light Lager",
+      "abv": "4.3",
+      "ibu": "9",
+      "notes": "",
+      "color": "#FFCA5A",
+      "srm": 3,
+      "guest": false,
+      "icon": "pint",
+      "level": 100,
+      "status": "pouring"
+    },
+    {
+      "num": 7,
       "name": "Stella Artios",
       "style": "European Lager",
       "abv": "3.1",
@@ -99,7 +113,7 @@
       "status": "kicked"
     },
     {
-      "num": 7,
+      "num": 8,
       "name": "Juggins NZ Draught",
       "style": "Kentucky Common",
       "abv": "3.5",
@@ -114,7 +128,7 @@
       "status": "pouring"
     },
     {
-      "num": 8,
+      "num": 9,
       "name": "Das Bier ist schön kalt",
       "style": "German Pilsner",
       "abv": "5.3",
@@ -129,7 +143,7 @@
       "status": "pouring"
     },
     {
-      "num": 9,
+      "num": 10,
       "name": "Bru-1 American Pale Ale",
       "style": "",
       "abv": "5.5",
@@ -140,21 +154,6 @@
       "ready": "2026-11-15",
       "guest": false,
       "icon": "",
-      "level": 100,
-      "status": "coming"
-    },
-    {
-      "num": 10,
-      "name": "Bobcat Lager",
-      "style": "Australasian Light Lager",
-      "abv": "4.3",
-      "ibu": "9",
-      "notes": "",
-      "color": "#FFCA5A",
-      "srm": 3,
-      "ready": "2026-12-13",
-      "guest": false,
-      "icon": "pint",
       "level": 100,
       "status": "coming"
     },
