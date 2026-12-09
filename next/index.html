@@ -550,6 +550,82 @@
     transition:opacity .6s ease;
   }
   #fshint.gone{opacity:0;pointer-events:none}
+
+  /* ================= TV style: NEW (Jesse 12-10) =================
+     Same markup as Classic, re-skinned: flat near-black, one sans family, beer colour
+     as a ring round the tap number, no glasses (unless artwork is on), and a floor
+     strip along the bottom where the Beer Buddies (characters.js) live.
+     Fire TV safe: no inset:, clamp(), aspect-ratio. */
+  #buddies{display:none}
+  body.style-new{--cream:#f5f5f7;--muted:#9b9ba7;--dim:#6f6f7b;--gold:#ffb547;--line:rgba(255,255,255,.07)}
+  body.style-new:not(.bg-photo){
+    background:
+      radial-gradient(110% 70% at 50% -18%, #23242c 0%, rgba(35,36,44,0) 62%),
+      radial-gradient(60% 40% at 50% 112%, rgba(255,181,71,.10) 0%, rgba(255,181,71,0) 70%),
+      #0c0d11;
+  }
+  body.style-new .screen{padding-bottom:0}
+  body.style-new header{padding-bottom:calc(1.2 * var(--u))}
+  body.style-new header::after{display:none}
+  body.style-new h1{font-family:var(--sans);font-weight:600;letter-spacing:-.02em;font-size:calc(4.6 * var(--u))}
+  body.style-new .tagline{font-family:var(--sans);font-weight:400;letter-spacing:.01em;text-transform:none;
+    color:var(--muted);font-size:calc(2.1 * var(--u));margin-top:calc(.5 * var(--u))}
+  body.style-new .ontap{display:inline-block;font-family:var(--sans);font-weight:600;font-size:calc(1.6 * var(--u));
+    letter-spacing:.16em;text-indent:0;color:#16120a;background:var(--gold);
+    padding:calc(.75 * var(--u)) calc(1.5 * var(--u));border-radius:99px}
+  body.style-new .clock{font-family:var(--sans);font-weight:400;font-size:calc(3.3 * var(--u));color:var(--cream);
+    letter-spacing:-.01em;margin-top:calc(.9 * var(--u));font-variant-numeric:tabular-nums}
+  body.style-new main{padding-top:calc(1.4 * var(--u))}
+  body.style-new .page{top:calc(1.4 * var(--u));gap:calc(1.3 * var(--u)) calc(1.6 * var(--uw))}
+  body.style-new .tap,body.style-new.bg-photo .tap{
+    background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);border-radius:calc(2.2 * var(--u));
+    padding:calc((1.6 * var(--u)) * var(--s)) calc((2.2 * var(--u)) * var(--s));
+    gap:calc((2 * var(--u)) * var(--s))}
+  body.style-new.bg-photo .tap{background:rgba(12,13,17,.82)}
+  body.style-new .tap::before{display:none}
+  body.style-new .tap.out{opacity:.38}
+  body.style-new .numbadge{
+    width:calc((6.2 * var(--u)) * var(--s));height:calc((6.2 * var(--u)) * var(--s));
+    border:calc((.55 * var(--u)) * var(--s)) solid var(--beer,#e3ad42);background:rgba(255,255,255,.06);
+    box-shadow:0 0 0 1px rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.12);
+    font-family:var(--sans);font-weight:600;color:var(--cream);font-size:calc((2.7 * var(--u)) * var(--s));
+    letter-spacing:0;font-variant-numeric:tabular-nums}
+  body.style-new .glass{display:none}
+  body.style-new .glass.hasart{display:block}
+  body.style-new .ico{display:none}
+  body.style-new .name{font-family:var(--sans);font-weight:600;letter-spacing:-.015em;
+    font-size:calc((3.5 * var(--u)) * var(--s));line-height:1.06}
+  body.style-new .style{font-family:var(--sans);font-weight:400;letter-spacing:0;text-transform:none;
+    color:var(--muted);font-size:calc((2.2 * var(--u)) * var(--s))}
+  body.style-new .notes{color:var(--dim)}
+  body.style-new .guest{font-family:var(--sans);font-weight:600;letter-spacing:.06em;color:#16120a;background:var(--gold);
+    border:0;border-radius:99px;padding:calc(.35 * var(--u)) calc(1 * var(--u))}
+  body.style-new .stat .v{font-weight:600;font-size:calc((3.6 * var(--u)) * var(--s));letter-spacing:-.02em}
+  body.style-new .stat .k{font-family:var(--sans);font-weight:400;letter-spacing:.12em;color:var(--dim);
+    font-size:calc((1.35 * var(--u)) * var(--s))}
+  body.style-new .badge{font-family:var(--sans);font-weight:600;letter-spacing:.06em;border:0;border-radius:99px;
+    padding:calc(.65 * var(--u)) calc(1.3 * var(--u));background:rgba(255,255,255,.08)}
+  body.style-new .badge.low{color:#ffb547;background:rgba(255,181,71,.14)}
+  body.style-new .badge.coming{color:#6fd3a8;background:rgba(111,211,168,.13)}
+  body.style-new .badge.kicked{color:#9b9ba7}
+  body.style-new .price b{color:var(--cream)}
+  body.style-new .price i{font-family:var(--sans);font-weight:400;letter-spacing:.06em;color:var(--muted)}
+  body.style-new .pagehead{background:rgba(255,181,71,.12);color:var(--gold);font-family:var(--sans);font-weight:600;
+    letter-spacing:.2em;border-radius:99px;font-size:calc(2.6 * var(--u))}
+  body.style-new #happybar{font-family:var(--sans);border-radius:99px;letter-spacing:.16em;font-size:calc(2.5 * var(--u))}
+  body.style-new .xrow .xname{font-family:var(--sans);font-weight:600}
+  body.style-new .xrow .xp{color:var(--cream)}
+  body.style-new footer{border-top:0;margin-top:calc(.6 * var(--u));padding-top:0;font-family:var(--sans);
+    font-weight:400;letter-spacing:.04em;text-transform:none;color:var(--dim);font-size:calc(1.6 * var(--u))}
+  body.style-new .dot{background:rgba(255,255,255,.16)}
+  body.style-new .dot.on{background:var(--gold);width:calc(2.6 * var(--u));border-radius:99px}
+  body.style-new .msg{font-family:var(--sans)}
+  body.style-new #buddies{display:block;flex:0 0 auto;position:relative;height:calc(21 * var(--u));
+    margin:0 calc(-1.45 * var(--pad));overflow:visible}
+  body.style-new #buddies .bb-svg{position:absolute;left:0;top:0;display:block}
+  /* a soft floor line for them to stand on */
+  body.style-new #buddies:before{content:"";position:absolute;left:0;right:0;bottom:calc(.6 * var(--u));height:1px;
+    background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.10) 20%,rgba(255,255,255,.10) 80%,rgba(255,255,255,0))}
 </style>
 </head>
 <body>
@@ -575,6 +651,7 @@
     <div id="foot-left">&nbsp;</div>
     <div class="dots" id="dots"></div>
   </footer>
+  <div id="buddies" aria-hidden="true"></div>
 
   <div id="fshint">Press OK for full screen</div>
   <div id="previewbadge" aria-hidden="true">Preview &mdash; not published</div>
@@ -618,6 +695,7 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
+<script src="characters.js?v=1"></script>
 <script>
 (function(){
   "use strict";
@@ -792,7 +870,8 @@
 
     var bg = data.bg || "charcoal";
     if(!/^(charcoal|chalk|oak|slate|copper|photo)$/.test(bg)) bg = "charcoal";
-    bodyClass = (rot ? "rot" + rot + " " : "") + "bg-" + bg + (data.logoBanner ? " banner" : "");
+    var styleNew = data.tvStyle === "new";
+    bodyClass = (rot ? "rot" + rot + " " : "") + "bg-" + bg + (data.logoBanner ? " banner" : "") + (styleNew ? " style-new" : "");
     document.body.className = bodyClass;
     applyDim();
     applyBgPhoto(bg);
@@ -840,6 +919,7 @@
       main.innerHTML = '<div class="msg">Nothing on tap right now.<br>Check back soon 🍺</div>';
       el("dots").innerHTML = ""; el("foot-left").textContent = "";
       if(rotateTimer) clearInterval(rotateTimer);
+      syncBuddies([]);
       return;
     }
 
@@ -948,6 +1028,20 @@
     pageIndex = 0;
     startRotate(Math.max(6, Number(data.rotateSeconds) || 20));
     fitToCards(scale, false);
+    syncBuddies(taps);
+  }
+
+  /* New style only: the Beer Buddies, one per beer pouring (their colours), on the
+     floor strip at the bottom. Classic never loads them into the page. */
+  function syncBuddies(taps){
+    var B = window.BeerBuddies; if(!B) return;
+    if(!data || data.tvStyle !== "new"){ if(B.running()) B.stop(); return; }
+    var cols = [];
+    (taps || []).forEach(function(t){
+      if(t.status !== "coming" && t.status !== "kicked" && t.color) cols.push(t.color);
+    });
+    var stage = el("buddies");
+    try { B.start(stage, cols); } catch(e){}
   }
 
   /* ---------- make sure nothing is ever clipped ----------
@@ -1232,7 +1326,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261210-002405";
+  var BUILD = "20261210-003733";
 
   (function(){
     function check(){

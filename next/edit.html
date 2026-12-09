@@ -756,6 +756,13 @@ body.ak a{color:inherit;text-decoration:none}
     background:var(--ak-card2);color:var(--ak-ink);border:1px solid var(--ak-line);box-shadow:none}
   body.ak:not(.dirty) .status:not(.err):not(.ok)::before{background:var(--ak-mint);box-shadow:0 0 0 3px rgba(94,240,207,.15)}
 
+  /* TV style picker */
+  body.ak .tvstylecard{padding:16px;margin-bottom:12px}
+  body.ak .tvstylehead{margin-bottom:12px}
+  body.ak .tvstylehead strong{font-size:16px;font-weight:600}
+  body.ak #tvStyle .seg{min-height:44px;font-size:15px}
+  body.ak #tvStyle .seg.on{color:#a35c00}
+
   /* question sheet */
   .tl-askmsg{margin:2px 4px 16px;font-size:16px;line-height:1.5;color:var(--ak-ink);user-select:text;-webkit-user-select:text}
   .tl-askbtns{display:flex;flex-direction:column;gap:10px;margin-top:14px}
@@ -966,6 +973,14 @@ body.ak a{color:inherit;text-decoration:none}
     <button class="btn-ghost" id="print-m">Print menu</button>
   </div>
   <h2>Screen</h2>
+  <div class="card tvstylecard">
+    <div class="tvstylehead"><strong>TV style</strong>
+      <div class="hint">New is the modern board, with beer buddies wandering along the bottom.</div></div>
+    <div class="segs" id="tvStyle" role="radiogroup" aria-label="TV style">
+      <button type="button" class="seg" data-v="classic" role="radio">Classic</button>
+      <button type="button" class="seg" data-v="new" role="radio">New</button>
+    </div>
+  </div>
   <details>
     <summary>Display settings<span class="sub">Name, clock, layout, background</span></summary>
     <div class="inner">
@@ -1970,6 +1985,7 @@ body.ak a{color:inherit;text-decoration:none}
     $("rotateSeconds").value = data.rotateSeconds || 20;
     $("showClock").checked   = data.showClock !== false;
     $("artwork").checked     = !!data.artwork;
+    paintTvStyle();
     $("hideKicked").checked  = !!data.hideKicked;
     $("logoOnly").checked    = !!data.logoOnly;
     $("logoSize").value      = data.logoSize || "m";
@@ -2231,6 +2247,22 @@ body.ak a{color:inherit;text-decoration:none}
   });
   $("showClock").addEventListener("change", function(){ data.showClock = this.checked; touched(); });
   $("artwork").addEventListener("change", function(){ data.artwork = this.checked; touched(); });
+  /* TV style: Classic (the original board) or New (modern + beer buddies) */
+  function paintTvStyle(){
+    var v = data && data.tvStyle === "new" ? "new" : "classic";
+    var bs = document.querySelectorAll("#tvStyle .seg");
+    for(var k = 0; k < bs.length; k++){
+      var on = bs[k].getAttribute("data-v") === v;
+      bs[k].classList.toggle("on", on); bs[k].setAttribute("aria-checked", on ? "true" : "false");
+    }
+  }
+  $("tvStyle").addEventListener("click", function(e){
+    var b = e.target.closest(".seg"); if(!b) return;
+    /* Classic is the default, so it is stored as no setting at all: picking New then
+       Classic again leaves nothing to publish. */
+    if(b.getAttribute("data-v") === "new") data.tvStyle = "new"; else delete data.tvStyle;
+    paintTvStyle(); touched();
+  });
   $("logoOnly").addEventListener("change", function(){ data.logoOnly = this.checked; touched(); });
   $("dimAtNight").addEventListener("change", function(){
     data.dimAtNight = this.checked;
