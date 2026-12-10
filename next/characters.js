@@ -126,31 +126,31 @@
      sheet(prefix, frame order) -> ["swig1", "swig2", ...]; every act is a 4-frame painted sheet. */
   function S(p, order){ var out = [], i; for(i = 0; i < order.length; i++) out.push(order[i] === 0 ? "base" : p + order[i]); return out; }
   var IDLE = { w: 2, dur: [2.5, 5], fps: 1, seq: ["base"], bob: 0.006, sway: 1 };
-  ACTS.dbottle = { zone: "dledge", fixed: true, slot: 0.15, idle: IDLE,
+  ACTS.dbottle = { zone: "dledge", fixed: true, slot: 0.17, scale: 0.86, idle: IDLE,
     swig:    { w: 4, dur: [4, 4], fps: 1.6, once: true, seq: S("swig", [1, 2, 2, 3, 4, 4, 0]) },
     toast:   { w: 3, dur: [3.8, 3.8], fps: 1.8, once: true, seq: S("toast", [1, 2, 2, 3, 4, 4, 0]), fx: "foam", say: ["Cheers!", "To the brewers!", "Bottoms up!", "Oi! Up here!"] },
     kick:    { w: 3, dur: [4, 7], fps: 2.4, seq: S("kick", [1, 2, 1, 2, 3, 3, 4]), say: ["Ha! Look at him!", "Nice moves, mate!"] },
     doze:    { w: 1, dur: [5, 5], fps: 1, once: true, seq: S("doze", [1, 2, 3, 3, 3, 4, 0]), fx: "zzz" },
     balance: { w: 1, dur: [4.4, 4.4], fps: 1.6, once: true, seq: S("balance", [1, 1, 2, 2, 3, 4, 4, 0]), say: ["Watch this!", "Nailed it!"] } };
-  ACTS.dcowboy = { zone: "dledge", fixed: true, slot: 0.85, idle: IDLE,
+  ACTS.dcowboy = { zone: "dledge", fixed: true, slot: 0.84, scale: 1.0, idle: IDLE,
     thumbs:  { w: 3, dur: [3.6, 3.6], fps: 1.6, once: true, seq: S("thumbs", [1, 1, 2, 3, 3, 4, 0]), say: ["Howdy!", "Lookin' good, partner.", "Fine brew."] },
     chew:    { w: 4, dur: [4, 8], fps: 1.4, seq: S("chew", [1, 2, 1, 2, 3, 3, 4]) },
     harmonica:{ w: 3, dur: [5, 8], fps: 2.2, seq: S("harmonica", [1, 2, 1, 2, 3, 3, 1, 2, 4]), fx: "notes" },
     lasso:   { w: 2, dur: [4, 6], fps: 3, seq: S("lasso", [1, 2, 3, 2, 3, 4]), say: ["Yee-haw!", "Giddy up!"] },
     doze:    { w: 1, dur: [5.6, 5.6], fps: 1, once: true, seq: S("doze", [1, 2, 2, 2, 3, 4, 0]), fx: "zzz" } };
-  ACTS.dguitar = { zone: "dfloor", fixed: true, slot: 0.12, idle: IDLE,
+  ACTS.dguitar = { zone: "dfloor", fixed: true, slot: 0.12, scale: 0.8, idle: IDLE,
     strum:   { w: 5, dur: [6, 11], fps: 2.4, seq: S("strum", [1, 2, 1, 2, 3, 3, 4]), fx: "notes" },
     shred:   { w: 3, dur: [4, 6], fps: 4.5, seq: S("shred", [1, 2, 1, 2, 3, 3, 4, 4]), fx: "notes", say: ["ROCK ON!", "Shred it!", "Encore!"] },
     sing:    { w: 3, dur: [5, 8], fps: 1.8, seq: S("sing", [1, 2, 2, 3, 1, 4]), fx: "notes", say: ["This one's for the brewers!", "Sing along!"] },
     shades:  { w: 2, dur: [3.6, 3.6], fps: 1.5, once: true, seq: S("shades", [1, 2, 2, 3, 4, 0]), say: ["Hey there.", "Too cool."] },
     snap:    { w: 1, dur: [4, 4], fps: 1.6, once: true, seq: S("snap", [1, 1, 2, 3, 3, 4, 0]), say: ["TWANG!", "...unplugged set it is."] } };
-  ACTS.dchef = { zone: "dfloor", fixed: true, slot: 0.4, idle: { w: 1, dur: [2, 4], fps: 1, seq: ["base"], fx: "smoke", bob: 0.006 },
+  ACTS.dchef = { zone: "dfloor", fixed: true, slot: 0.4, scale: 1.02, idle: { w: 1, dur: [2, 4], fps: 1, seq: ["base"], fx: "smoke", bob: 0.006 },
     flip:    { w: 4, dur: [3.4, 3.4], fps: 2.2, once: true, seq: S("flip", [1, 2, 2, 3, 4, 0]), fx: "smoke", say: ["Burgers up!", "Watch the flip!"] },
     sizzle:  { w: 4, dur: [5, 8], fps: 1.8, seq: S("sizzle", [1, 1, 2, 2, 3, 4]), fx: "smoke", say: ["Sizzle sizzle!", "Nearly done...", "Who wants a burger?"] },
     taste:   { w: 2, dur: [4, 4], fps: 1.6, once: true, seq: S("taste", [1, 2, 3, 3, 4, 0]), fx: "smoke", say: ["HOT HOT HOT!", "Chef's kiss!"] },
     dance:   { w: 2, dur: [4, 6], fps: 2.6, seq: S("dance", [1, 2, 3, 2, 4]), fx: "smoke" },
     flare:   { w: 1, dur: [5, 5], fps: 1.4, once: true, seq: S("flare", [1, 2, 2, 3, 3, 4, 0]), fxOn: { flare2: "flame", flare3: "soot" }, say: ["AAARGH!", "Extra crispy!"] } };
-  ACTS.dlounge = { zone: "dfloor", fixed: true, slot: 0.86, idle: { w: 3, dur: [3, 6], fps: 1, seq: ["base"], bob: 0.004 },
+  ACTS.dlounge = { zone: "dfloor", fixed: true, slot: 0.86, scale: 0.82, idle: { w: 3, dur: [3, 6], fps: 1, seq: ["base"], bob: 0.004 },
     sip:     { w: 4, dur: [4, 4], fps: 1.4, once: true, seq: S("sip", [1, 2, 2, 3, 4, 0]) },
     laugh:   { w: 3, dur: [3.4, 3.4], fps: 2, once: true, seq: S("laugh", [1, 2, 3, 2, 3, 4, 0]), say: ["Ha! Classic!", "Stop it!"] },
     selfie:  { w: 2, dur: [4, 4], fps: 1.4, once: true, seq: S("selfie", [1, 2, 2, 3, 4, 0]), say: ["#MadLad", "Say cheese!"] },
@@ -485,7 +485,7 @@
     this.W = this.stage.clientWidth || 1280; this.H = this.stage.clientHeight || 200;
     var ledge = this.zone === "ledge" || this.zone === "dledge";
     this.charH = ledge ? this.H * (this.zone === "dledge" ? 1.15 : 1.0) : this.H * 0.9;
-    this.floor = ledge ? this.H * (this.zone === "dledge" ? 1.25 : 1.5) : this.H * 0.94;
+    this.floor = ledge ? this.H * (this.zone === "dledge" ? 1.25 : 1.5) : this.H * (this.zone === "dfloor" ? 0.84 : 0.94);
     /* how far up the ladder goes: from the bar to the top of the beer list (about 25% down the screen) */
     var r = this.stage.getBoundingClientRect ? this.stage.getBoundingClientRect() : { top: 0 };
     this.climbH = Math.max(this.H, r.top + this.floor - (window.innerHeight || 1080) * 0.245);
