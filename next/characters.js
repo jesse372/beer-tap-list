@@ -48,7 +48,7 @@
                say: ["Snags are on!", "Who wants a snag?", "Burnt is a flavour!", "Nearly done...", "Sausage sizzle!"] },
       wave:  { w: 2, dur: [2.4, 3.2], fps: 2, seq: ["wave", "base", "wave"], fx: "smoke", say: ["Oi oi!", "G'day!", "Grab a snag!"] },
       dance: { w: 1, dur: [3, 4.5], fps: 3, seq: ["shimmy", "base", "shimmy", "base"], bob: 0.03, sway: 5, fx: "smoke" },
-      push:  { w: 1, seq: ["push1", "push2"], fps: 4, travel: 0.3, bob: 0.015 }
+      anchored: true                       /* the barbecue never moves: he stays with it, facing it */
     },
     skater: {
       zone: "floor",
@@ -97,7 +97,7 @@
   };
 
   /* every floor character can stop and look the other way for a moment */
-  (function(){ for(var k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === "floor")
+  (function(){ for(var k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === "floor" && !ACTS[k].anchored)
     ACTS[k].pause = { w: 2, dur: [0.8, 2.2], fps: 1, seq: ["base"], turn: true, bob: 0.008 }; })();
   function moveAct(b){ var r = b.rep; return r.walk ? "walk" : r.push ? "push" : r.ride ? "ride" : null; }
 
@@ -406,7 +406,7 @@
   };
   World.prototype.sendOff = function(){
     var c = [], here = this.here(), i;
-    for(i = 0; i < here.length; i++) if(!here[i].g && !(here[i].a && here[i].a.travel)) c.push(here[i]);
+    for(i = 0; i < here.length; i++) if(!here[i].g && !(here[i].a && here[i].a.travel) && moveAct(here[i])) c.push(here[i]);
     if(c.length){ pick(c).exit(); this.churnT = rnd(18, 40); }
   };
   /* the ladder for the ladder gag: one per stage, drawn behind the climber */
@@ -440,8 +440,12 @@
     }
     for(i = 0; i < this.buddies.length; i++){ var b = this.buddies[i]; b.dir = b.x > W / 2 ? -1 : 1; b.t = rnd(0, 20); }
     /* only some start on screen; the rest turn up later */
-    var order = this.buddies.slice().sort(function(){ return Math.random() - 0.5; });
-    for(i = 0; i < order.length; i++) if(i >= this.target){ order[i].goAway(); order[i].awayT = rnd(4, 40); }
+    /* the chef is always at his barbecue; of the rest, only some start on screen */
+    var order = this.buddies.slice().sort(function(a, b){ return (b.rep.anchored ? 1 : 0) - (a.rep.anchored ? 1 : 0) || Math.random() - 0.5; });
+    for(i = 0; i < order.length; i++){
+      if(order[i].rep.anchored){ order[i].dir = 1; continue; }
+      if(i >= this.target){ order[i].goAway(); order[i].awayT = rnd(4, 40); }
+    }
   };
   /* when one finishes, sometimes another reacts, so they seem to notice each other */
   World.prototype.after = function(b){
@@ -486,7 +490,7 @@
       var b = worlds[w].get(n);
       if(b && b !== src && !b.g && !b.away && !b.leaving && b.act !== "ride"){
         if(map[n] !== "walk") b.begin(map[n]);
-        if(b.rep[map[n]] && worlds[w] === this) b.dir = src.x > b.x ? 1 : -1;
+        if(b.rep[map[n]] && worlds[w] === this && !b.rep.anchored) b.dir = src.x > b.x ? 1 : -1;
       }
     }
   };
