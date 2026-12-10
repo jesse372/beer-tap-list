@@ -719,12 +719,15 @@
   };
 
   /* ------------------------------------------------------------ the loop --- */
-  var worlds = [], raf = null, last = 0, preloaded = false;
+  var worlds = [], raf = null, last = 0;
   var reqFrame = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function(f){ return setTimeout(function(){ f(Date.now()); }, 16); };
   var cancelFrame = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || clearTimeout;
-  function preload(){
-    if(preloaded) return; preloaded = true;
-    for(var c in CAST) if(CAST.hasOwnProperty(c)) for(var f in CAST[c].frames) if(CAST[c].frames.hasOwnProperty(f)){ var im = new Image(); im.src = src(c, f); }
+  /* fetch only the characters this board actually shows (a Fire TV has little memory to spare) */
+  var preloaded = {};
+  function preload(zone){
+    if(preloaded[zone]) return; preloaded[zone] = true;
+    for(var c in CAST) if(CAST.hasOwnProperty(c) && ACTS[c] && ACTS[c].zone === zone)
+      for(var f in CAST[c].frames) if(CAST[c].frames.hasOwnProperty(f)){ var im = new Image(); im.src = src(c, f); }
   }
   function frame(now){
     raf = reqFrame(frame);
@@ -739,7 +742,7 @@
   window.BeerBuddies = {
     start: function(stage, colors, opts){
       if(!stage || find(stage)) return;
-      preload();
+      preload((opts && opts.zone) || "floor");
       var W = new World(stage, opts); worlds.push(W); W.cast();
       if(!raf){ last = 0; raf = reqFrame(frame); window.addEventListener("resize", onResize); }
     },
