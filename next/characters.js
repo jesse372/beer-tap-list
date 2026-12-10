@@ -1,769 +1,625 @@
-/* Beer Buddies: little animated pint-glass characters for the "New" TV style.
-   Each buddy is a glass of one of the beers on tap (its colour, a tan head on a dark
-   beer), with rubber-hose arms and legs, gloves and sneakers. They wander a floor strip
-   along the bottom of the board and keep picking something to do: walk, wave, dance,
-   jump, sit and swing their legs, nap, juggle bottle caps, skate, trip over, and clink
-   glasses with each other.
+/* Beer Buddies v2: painted cartoon characters for the "New" TV style.
 
-   Plain ES5 + SVG on purpose: the TVs run Fire TV's old Chromium (no classes, arrows,
-   let/const, inset:, clamp()). One requestAnimationFrame loop, capped near 30 fps.
+   Every character is a set of painted frames (buddies/chars/<name>-<frame>.webp, made
+   by editing one base painting so the frames line up). Each one has a repertoire of
+   actions: frame sequences played with a soft cross-fade, plus smooth motion (walking,
+   skating, hops, sway, squash) on every screen refresh. A director keeps them busy:
+   wandering to new spots, switching acts with random timing, and now and then doing
+   things together (the dancer joins the guitarist, a party moment, a toast).
 
-     BeerBuddies.start(stageElement, ["#e0a63a", "#3b1d0e", ...])
-     BeerBuddies.setColors([...])     // new beers on tap
+   Plain ES5 and DOM transforms (GPU-composited) for Fire TV's old Chromium.
+     BeerBuddies.start(stageEl, colors, { zone: "floor" | "ledge" })
      BeerBuddies.stop()                                                        */
 (function(){
   "use strict";
 
-  var NS = "http://www.w3.org/2000/svg";
-  var OUT = "#2b1a0c";                       /* the ink line round everything */
-  var SHOES = ["#8a4b22", "#6d3a1a", "#a0582a", "#7b4a2a", "#5c3317", "#94512a"];
-  var LINES = ["Cheers!", "Pour decisions!", "Hoppy days!", "Who's shout?", "Another round?",
-               "I'm on tap!", "Ale yeah!", "Hop to it!", "Stay frothy!", "Brew-tiful!",
-               "Pint o'clock!", "Hops & hugs!", "Keg party!", "Bottoms up!"];
-  var D2R = Math.PI / 180;
+  var CAST = window.BEER_CAST || {};
+  var BASE = (function(){
+    var s = document.querySelector('script[src*="characters.js"]');
+    return s ? s.getAttribute("src").replace(/characters\.js.*$/, "") : "";
+  })() + "buddies/chars/";
 
-  function mk(tag, attrs, parent){
-    var e = document.createElementNS(NS, tag), k;
-    for(k in attrs) if(attrs.hasOwnProperty(k)) e.setAttribute(k, attrs[k]);
-    if(parent) parent.appendChild(e);
-    return e;
-  }
   function rnd(a, b){ return a + Math.random() * (b - a); }
-  function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+  function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
   function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
-  function ease(x){ x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
-  function lerp(a, b, t){ return a + (b - a) * t; }
-  function f1(v){ return Math.round(v * 10) / 10; }
+  function has(c, f){ return !!(CAST[c] && CAST[c].frames[f]); }
+  function src(c, f){ return BASE + c + "-" + f + ".webp?v=" + (CAST[c] ? CAST[c].v : 1); }
+  function keys(o){ var k, out = []; for(k in o) if(o.hasOwnProperty(k)) out.push(k); return out; }
 
-  function rgb(hex){
-    var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || "").trim());
-    if(!m) return [224, 166, 58];
-    var h = m[1];
-    if(h.length === 3) h = h.charAt(0)+h.charAt(0)+h.charAt(1)+h.charAt(1)+h.charAt(2)+h.charAt(2);
-    return [parseInt(h.substr(0,2),16), parseInt(h.substr(2,2),16), parseInt(h.substr(4,2),16)];
-  }
-  function hex(c){
-    var s = "#", i, v;
-    for(i = 0; i < 3; i++){ v = clamp(Math.round(c[i]), 0, 255).toString(16); s += v.length < 2 ? "0" + v : v; }
-    return s;
-  }
-  function shade(h, amt){       /* amt > 0 lightens towards white, < 0 darkens */
-    var c = rgb(h), i;
-    for(i = 0; i < 3; i++) c[i] = amt >= 0 ? c[i] + (255 - c[i]) * amt : c[i] * (1 + amt);
-    return hex(c);
-  }
-  function lum(h){ var c = rgb(h); return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255; }
-
-  /* ---------------------------------------------------------------- the rig ---
-     Character space: origin on the floor between the feet, y down (SVG), about 120
-     units tall to the top of the foam. Limbs are forward kinematics: angles in degrees
-     from straight down. Drawn as quadratic curves through the elbow/knee, which gives
-     the bendy 1930s rubber-hose look instead of stiff sticks. */
-  var HIP_X = 10, HIP_Y = -33, THIGH = 15, SHIN = 14;
-  var SH_X = 26, SH_Y = -62, UPPER = 14, FORE = 13;
-  /* a chunky beer mug: straight sides, rounded base, thick glass bottom */
-  var GLASS = "M-22,-29 Q-27,-29 -27,-34 L-27,-93 Q-27,-97 -23,-97 L23,-97 Q27,-97 27,-93 L27,-34 Q27,-29 22,-29 Z";
-  var HANDLE = "M26,-84 Q41,-85 41,-72 L41,-52 Q41,-41 26,-42";
-
-  var uid = 0;
-
-  function Buddy(world, color){
-    this.w = world;
-    this.id = ++uid;
-    this.x = rnd(0.1, 0.9) * world.W;
-    this.y = 0;                    /* height above the floor, for jumps */
-    this.dir = Math.random() < 0.5 ? -1 : 1;
-    this.lane = Math.random();     /* depth: further back = a touch smaller and higher */
-    this.size = rnd(0.92, 1.06);
-    this.shoe = SHOES[(this.id - 1) % SHOES.length];
-    this.t = rnd(0, 10);
-    this.nextBlink = rnd(1, 4); this.blinkT = 0;
-    this.act = null; this.actT = 0; this.busy = false;
-    this.pose = {};
-    this.prop = null;
-    this.build(color);
-  }
-
-  Buddy.prototype.build = function(color){
-    var w = this.w, id = "bb" + this.id;
-    var root = this.root = mk("g", {}, w.layer);
-    this.shadow = mk("ellipse", { cx: 0, cy: 1, rx: 24, ry: 4.5, fill: "rgba(0,0,0,.35)" }, root);
-    var lean = this.leanG = mk("g", {}, root);
-    this.propBack = mk("g", {}, lean);
-
-    /* legs + shoes sit behind the glass */
-    this.legs = [];
-    var i, legG;
-    for(i = 0; i < 2; i++){
-      legG = { path: mk("path", { fill: "none", stroke: OUT, "stroke-width": 4.6, "stroke-linecap": "round", "stroke-linejoin": "round" }, lean) };
-      legG.shoe = mk("g", {}, lean);
-      /* white sock cuff, then a chunky brown cartoon boot */
-      mk("path", { d: "M-3.6,-9 L3.6,-9 L3.8,-4 L-3.8,-4 Z", fill: "#fff", stroke: OUT, "stroke-width": 1.8, "stroke-linejoin": "round" }, legG.shoe);
-      mk("path", { d: "M-6,-4.5 Q-6.5,-9 0,-8.5 L3,-7.5 Q12.5,-7 13,0.5 L13,2.5 Q13,3.6 11.8,3.6 L-5.5,3.6 Q-7,3.6 -7,1.5 Z",
-                   fill: this.shoe, stroke: OUT, "stroke-width": 2.2, "stroke-linejoin": "round" }, legG.shoe);
-      mk("path", { d: "M-6.5,1.8 L12.6,1.8", stroke: "rgba(0,0,0,.28)", "stroke-width": 1.6 }, legG.shoe);
-      mk("path", { d: "M5,-5.5 Q8.5,-5.8 10,-2.6", fill: "none", stroke: "rgba(255,255,255,.45)", "stroke-width": 1.6, "stroke-linecap": "round" }, legG.shoe);
-      this.legs.push(legG);
-    }
-
-    /* the glass */
-    var body = this.bodyG = mk("g", {}, lean);
-    var defs = mk("defs", {}, body);
-    var grad = mk("linearGradient", { id: id + "l", x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
-    this.stopTop = mk("stop", { offset: 0 }, grad);
-    this.stopMid = mk("stop", { offset: 0.55 }, grad);
-    this.stopBot = mk("stop", { offset: 1 }, grad);
-    var clip = mk("clipPath", { id: id + "c" }, defs);
-    mk("path", { d: GLASS }, clip);
-
-    /* mug handle: an ink pass, then thick glass on top of it */
-    mk("path", { d: HANDLE, fill: "none", stroke: OUT, "stroke-width": 11, "stroke-linecap": "round" }, body);
-    mk("path", { d: HANDLE, fill: "none", stroke: "#dbe8ee", "stroke-width": 6.4, "stroke-linecap": "round" }, body);
-    mk("path", { d: "M29,-81 Q37.5,-81 37.5,-72 L37.5,-56", fill: "none", stroke: "#fff", "stroke-width": 1.8, "stroke-linecap": "round", opacity: 0.9 }, body);
-
-    mk("path", { d: GLASS, fill: "rgba(226,238,244,.55)" }, body);
-    var inside = mk("g", { "clip-path": "url(#" + id + "c)" }, body);
-    mk("rect", { x: -30, y: -91, width: 60, height: 54, fill: "url(#" + id + "l)" }, inside);
-    /* thick glass base under the beer */
-    mk("rect", { x: -30, y: -38, width: 60, height: 12, fill: "#d6e5ec" }, inside);
-    mk("path", { d: "M-30,-37.5 Q0,-35 30,-37.5", fill: "none", stroke: "rgba(0,0,0,.18)", "stroke-width": 1.4 }, inside);
-    mk("path", { d: "M-22,-33 L18,-33", fill: "none", stroke: "#fff", "stroke-width": 1.4, opacity: 0.8 }, inside);
-    mk("path", { d: "M-30,-91 Q0,-87 30,-91", fill: "none", stroke: "rgba(255,255,255,.35)", "stroke-width": 2 }, inside);
-    this.fizz = [];
-    for(i = 0; i < 5; i++){
-      this.fizz.push({ el: mk("circle", { r: rnd(0.9, 1.8), fill: "rgba(255,255,255,.6)" }, inside),
-                       x: rnd(-18, 18), y: rnd(-86, -40), v: rnd(10, 22) });
-    }
-    /* shine and condensation on the glass */
-    mk("path", { d: "M-22,-88 L-22,-44", stroke: "rgba(255,255,255,.6)", "stroke-width": 4.2, "stroke-linecap": "round", fill: "none" }, body);
-    mk("path", { d: "M-16.5,-88 L-16.5,-80", stroke: "rgba(255,255,255,.45)", "stroke-width": 2, "stroke-linecap": "round", fill: "none" }, body);
-    var DROPS = [[18,-78,1.6],[21,-66,1.1],[14,-48,1.4],[-12,-45,1.1],[20,-55,0.9],[-19,-62,1.2],[8,-84,0.9]];
-    for(i = 0; i < DROPS.length; i++){
-      mk("circle", { cx: DROPS[i][0], cy: DROPS[i][1], r: DROPS[i][2], fill: "rgba(255,255,255,.75)" }, body);
-      mk("circle", { cx: DROPS[i][0] + 0.4, cy: DROPS[i][1] + 0.5, r: DROPS[i][2] * 0.5, fill: "rgba(0,0,0,.12)" }, body);
-    }
-    mk("path", { d: GLASS, fill: "none", stroke: OUT, "stroke-width": 3, "stroke-linejoin": "round" }, body);
-
-    /* the foam head: big and messy, spilling over the rim with drips down the sides.
-       An ink pass, then the fill on top, so only the outer edge of the cloud is inked. */
-    var FOAM = [[-24,-96,8.5],[-12,-100,11],[2,-101,11.5],[16,-99,10],[25,-95,7.5],[-19,-108,8],[-5,-113,9.5],[10,-111,9],
-                [21,-106,6.5],[-28,-90,4.2],[28,-89,4.4],[-1,-121,5.5]];
-    var DRIPS = ["M-26,-94 Q-31,-90 -30.5,-80 Q-30.2,-74 -27.4,-74 Q-25.2,-74 -25.2,-80 L-25.4,-92 Z",
-                 "M11,-96 Q15,-93 14.6,-86 Q14.4,-81.5 12,-81.5 Q9.8,-81.5 9.8,-86 L9.6,-95 Z",
-                 "M27,-93 Q31.5,-88 31,-76 Q30.8,-70 28.2,-70 Q25.8,-70 25.9,-76 L25.8,-91 Z",
-                 "M-9,-96 Q-6,-93 -6.4,-89 Q-6.6,-86.5 -8.4,-86.5 Q-10.2,-86.5 -10.2,-89 L-10.4,-95 Z"];
-    var foam = this.foamG = mk("g", {}, body);
-    this.foamIn = [];
-    for(i = 0; i < DRIPS.length; i++) mk("path", { d: DRIPS[i], fill: OUT, stroke: OUT, "stroke-width": 5.2, "stroke-linejoin": "round" }, foam);
-    for(i = 0; i < FOAM.length; i++) mk("circle", { cx: FOAM[i][0], cy: FOAM[i][1], r: FOAM[i][2] + 2.6, fill: OUT }, foam);
-    for(i = 0; i < DRIPS.length; i++) this.foamIn.push(mk("path", { d: DRIPS[i] }, foam));
-    for(i = 0; i < FOAM.length; i++) this.foamIn.push(mk("circle", { cx: FOAM[i][0], cy: FOAM[i][1], r: FOAM[i][2] }, foam));
-    /* shading + popped bubbles in the foam */
-    this.foamShade = [];
-    var SH = [[-12,-96,7],[4,-96,8],[18,-95,6]];
-    for(i = 0; i < SH.length; i++) this.foamShade.push(mk("ellipse", { cx: SH[i][0], cy: SH[i][1], rx: SH[i][2], ry: 3.2, opacity: 0.55 }, foam));
-    var POPS = [[-15,-104,1.6],[-1,-106,2],[12,-103,1.4],[20,-100,1.2],[-22,-99,1.3],[5,-114,1.5],[-9,-111,1.1]];
-    for(i = 0; i < POPS.length; i++) mk("circle", { cx: POPS[i][0], cy: POPS[i][1], r: POPS[i][2], fill: "none", stroke: "rgba(120,90,40,.35)", "stroke-width": 0.9 }, foam);
-    mk("ellipse", { cx: -8, cy: -116, rx: 3.6, ry: 2.2, fill: "#fff", transform: "rotate(-20 -8 -116)" }, foam);
-    mk("circle", { cx: 6, cy: -108, r: 1.6, fill: "#fff" }, foam);
-
-    /* the face */
-    var face = this.face = mk("g", {}, body);
-    this.cheeks = [mk("ellipse", { cx: -18, cy: -57, rx: 5, ry: 3.1, fill: "#ff6f82", opacity: 0.6 }, face),
-                   mk("ellipse", { cx: 18, cy: -57, rx: 5, ry: 3.1, fill: "#ff6f82", opacity: 0.6 }, face)];
-    this.eyes = [];
-    var iris = pick(["#6b3e1e", "#2e7d4f", "#2f6fbf", "#7a4a1d"]);
-    for(i = 0; i < 2; i++){
-      var eg = mk("g", {}, face);
-      var inner = mk("g", {}, eg);
-      mk("ellipse", { cx: 0, cy: 0, rx: 8, ry: 9.6, fill: "#fff", stroke: OUT, "stroke-width": 2.2 }, inner);
-      var pup = mk("g", {}, inner);
-      mk("circle", { cx: 0, cy: 0.5, r: 4.9, fill: iris }, pup);
-      mk("circle", { cx: 0, cy: 0.5, r: 2.9, fill: "#140b04" }, pup);
-      mk("circle", { cx: 1.7, cy: -1.5, r: 1.55, fill: "#fff" }, pup);
-      mk("circle", { cx: -1.6, cy: 2.4, r: 0.7, fill: "#fff" }, pup);
-      var shut = mk("path", { d: "M-7.5,0 Q0,5.5 7.5,0", fill: "none", stroke: OUT, "stroke-width": 2.4, "stroke-linecap": "round", opacity: 0 }, eg);
-      this.eyes.push({ g: eg, inner: inner, pup: pup, shut: shut, x: i ? 11 : -11 });
-    }
-    /* little round nose */
-    this.nose = mk("ellipse", { cx: 0, cy: -59.5, rx: 3.4, ry: 2.8, fill: "#ff8a3d", stroke: OUT, "stroke-width": 1.6 }, face);
-    mk("circle", { cx: -1, cy: -60.5, r: 0.9, fill: "rgba(255,255,255,.8)" }, face);
-    this.brows = [mk("path", { fill: "none", "stroke-width": 2.2, "stroke-linecap": "round" }, face),
-                  mk("path", { fill: "none", "stroke-width": 2.2, "stroke-linecap": "round" }, face)];
-    this.mouth = mk("path", { "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" }, face);
-    this.tongue = mk("path", { fill: "#ff6f7d" }, face);
-    this.teeth = mk("path", { fill: "#fff" }, face);
-
-    /* arms in front of the glass, so a wave or a juggle reads clearly */
-    this.arms = [];
-    for(i = 0; i < 2; i++){
-      var a = { path: mk("path", { fill: "none", stroke: OUT, "stroke-width": 4.4, "stroke-linecap": "round", "stroke-linejoin": "round" }, lean) };
-      a.hand = mk("g", {}, lean);
-      mk("circle", { cx: 0, cy: 0, r: 5.4, fill: "#fff", stroke: OUT, "stroke-width": 2.2 }, a.hand);
-      mk("path", { d: "M-2.6,-3.4 L-2.6,-.6 M0,-3.9 L0,-.8", stroke: OUT, "stroke-width": 1, "stroke-linecap": "round" }, a.hand);
-      this.arms.push(a);
-    }
-    this.propFront = mk("g", {}, lean);
-    this.setColor(color);
-  };
-
-  Buddy.prototype.setColor = function(color){
-    this.color = color || "#e0a63a";
-    var dark = lum(this.color) < 0.28;
-    this.stopTop.setAttribute("stop-color", shade(this.color, dark ? 0.18 : 0.32));
-    this.stopMid.setAttribute("stop-color", this.color);
-    this.stopBot.setAttribute("stop-color", shade(this.color, -0.28));
-    var foamCol = dark ? "#ecd3a6" : "#fffaf0", i;
-    for(i = 0; i < this.foamIn.length; i++) this.foamIn[i].setAttribute("fill", foamCol);
-    for(i = 0; i < this.foamShade.length; i++) this.foamShade[i].setAttribute("fill", dark ? "#d2b07a" : "#efdcb8");
-    /* lines on the face stay visible on a stout */
-    this.ink = dark ? "#fff1d6" : OUT;
-    this.brows[0].setAttribute("stroke", this.ink); this.brows[1].setAttribute("stroke", this.ink);
-    this.mouth.setAttribute("stroke", this.ink);
-    for(i = 0; i < 2; i++) this.eyes[i].shut.setAttribute("stroke", this.ink);
-  };
-
-  /* ---------------------------------------------------------------- moods --- */
-  var MOUTHS = {
-    smile: { d: "M-9,-53 Q0,-44 9,-53", fill: "none", tongue: "", teeth: "" },
-    grin:  { d: "M-11,-54 Q0,-52.5 11,-54 Q10,-40 0,-39.5 Q-10,-40 -11,-54 Z", fill: "#5a1a0e",
-             tongue: "M-5.5,-44 Q0,-48 5.5,-44 Q3,-40.2 0,-40.2 Q-3,-40.2 -5.5,-44 Z",
-             teeth: "M-10,-53.4 Q0,-52 10,-53.4 L9.4,-50 Q0,-48.8 -9.4,-50 Z" },
-    oh:    { d: "M-4.6,-48 Q-4.6,-54 0,-54 Q4.6,-54 4.6,-48 Q4.6,-42 0,-42 Q-4.6,-42 -4.6,-48 Z", fill: "#5a1a0e",
-             tongue: "M-2.8,-44 Q0,-46 2.8,-44 Q1.6,-42.4 0,-42.4 Q-1.6,-42.4 -2.8,-44 Z", teeth: "" },
-    sleep: { d: "M-5,-49 Q0,-46.5 5,-49", fill: "none", tongue: "", teeth: "" },
-    wobble:{ d: "M-10,-49 Q-6.5,-53 -3,-49 Q0.5,-45 4,-49 Q7,-52 10,-49", fill: "none", tongue: "", teeth: "" },
-    focus: { d: "M-6,-49 Q0,-46.5 6,-50.5", fill: "none", tongue: "", teeth: "" }
-  };
-
-  /* ---------------------------------------------------------------- posing --- */
-  function rest(){
-    return { legMode: "walk", lh: 0, lk: 0, rh: 0, rk: 0, la: 12, le: 14, ra: 12, re: 14,
-             bob: 0, lean: 0, sx: 1, sy: 1, mood: "smile", lookX: 0, lookY: 0, eyes: "open", brow: 0 };
-  }
-
-  Buddy.prototype.apply = function(){
-    var p = this.pose, w = this.w, i, s = w.scale * this.size * (1 - this.lane * 0.12);
-    var floor = w.floor - this.lane * w.H * 0.07;
-    var bx = f1(this.x), by = f1(floor - this.y * s);
-    this.root.setAttribute("transform", "translate(" + bx + "," + by + ") scale(" + f1(s * 100) / 100 + ")");
-    /* the shadow stays on the floor and shrinks as they leave it */
-    var lift = this.y;
-    this.shadow.setAttribute("transform", "translate(0," + f1(lift) + ") scale(" + f1(Math.max(0.35, 1 - lift / 70) * 100) / 100 + ",1)");
-    this.leanG.setAttribute("transform", "rotate(" + f1(p.lean) + ")");
-
-    var bob = p.bob;
-    this.bodyG.setAttribute("transform", "translate(0," + f1(bob) + ") translate(0,-30) scale(" + f1(p.sx * 100) / 100 + "," + f1(p.sy * 100) / 100 + ") translate(0,30)");
-
-    /* legs */
-    for(i = 0; i < 2; i++){
-      var side = i ? 1 : -1;
-      var h = (i ? p.rh : p.lh) * D2R, k = (i ? p.rk : p.lk) * D2R;
-      var dx = p.legMode === "spread" ? side : this.dir;
-      var hx = side * HIP_X * p.sx, hy = HIP_Y + bob;
-      var kx = hx + dx * Math.sin(h) * THIGH, ky = hy + Math.cos(h) * THIGH;
-      var fa = h - k * (p.legMode === "spread" ? -1 : 1);
-      var fx = kx + dx * Math.sin(fa) * SHIN, fy = ky + Math.cos(fa) * SHIN;
-      this.legs[i].path.setAttribute("d", curve(hx, hy, kx, ky, fx, fy));
-      var flip = p.legMode === "spread" ? side : this.dir;
-      this.legs[i].shoe.setAttribute("transform", "translate(" + f1(fx) + "," + f1(fy + 0.5) + ") scale(" + flip + ",1)");
-    }
-    /* arms: angle from straight down, positive = out and up away from the body */
-    var yb = bob + (p.sy - 1) * -30;
-    for(i = 0; i < 2; i++){
-      var sd = i ? 1 : -1;
-      var aa = (i ? p.ra : p.la) * D2R, ee = (i ? p.re : p.le) * D2R;
-      var sx0 = sd * SH_X * p.sx, sy0 = bob - 30 + (SH_Y + 30) * p.sy;
-      var ex = sx0 + sd * Math.sin(aa) * UPPER, ey = sy0 + Math.cos(aa) * UPPER;
-      var ha = aa + ee;
-      var hx2 = ex + sd * Math.sin(ha) * FORE, hy2 = ey + Math.cos(ha) * FORE;
-      this.arms[i].path.setAttribute("d", curve(sx0, sy0, ex, ey, hx2, hy2));
-      this.arms[i].hand.setAttribute("transform", "translate(" + f1(hx2) + "," + f1(hy2) + ")");
-      this.arms[i].hx = hx2; this.arms[i].hy = hy2;
-    }
-    this.handY = yb;
-
-    /* face: looks the way it's going, eyes, brows, mouth */
-    var lx = clamp(p.lookX, -1, 1), ly = clamp(p.lookY, -1, 1);
-    this.face.setAttribute("transform", "translate(" + f1(lx * 3) + "," + f1(ly * 1.5) + ")");
-    var blink = this.blinkT > 0;
-    for(i = 0; i < 2; i++){
-      var e = this.eyes[i], closed = p.eyes === "closed" || blink;
-      e.g.setAttribute("transform", "translate(" + e.x + ",-73)");
-      e.inner.setAttribute("opacity", closed ? 0 : 1);
-      e.shut.setAttribute("opacity", closed ? 1 : 0);
-      if(p.eyes === "dizzy"){
-        var ang = this.t * 9 + i * 3;
-        e.pup.setAttribute("transform", "translate(" + f1(Math.cos(ang) * 2.2) + "," + f1(Math.sin(ang) * 2.2) + ")");
-      } else {
-        e.pup.setAttribute("transform", "translate(" + f1(lx * 2.3) + "," + f1(ly * 2.6) + ")");
-      }
-    }
-    var br = p.brow;
-    this.brows[0].setAttribute("d", "M-17," + f1(-86 - br) + " Q-11.5," + f1(-89.5 - br * 1.4) + " -6," + f1(-86.5 - br * 0.6));
-    this.brows[1].setAttribute("d", "M6," + f1(-86.5 - br * 0.6) + " Q11.5," + f1(-89.5 - br * 1.4) + " 17," + f1(-86 - br));
-    var m = MOUTHS[p.mood] || MOUTHS.smile;
-    this.mouth.setAttribute("d", m.d);
-    this.mouth.setAttribute("fill", m.fill);
-    this.tongue.setAttribute("d", m.tongue);
-    this.teeth.setAttribute("d", m.teeth);
-  };
-
-  /* a quadratic that passes THROUGH the middle joint */
-  function curve(ax, ay, bx, by, cx, cy){
-    var qx = 2 * bx - (ax + cx) / 2, qy = 2 * by - (ay + cy) / 2;
-    return "M" + f1(ax) + "," + f1(ay) + " Q" + f1(qx) + "," + f1(qy) + " " + f1(cx) + "," + f1(cy);
-  }
-
-  /* ---------------------------------------------------------------- activities ---
-     Each returns true when it has finished. `a` is the activity's own state. */
-  function walkPose(p, ph, amt, dir){
-    amt = amt == null ? 1 : amt;
-    p.legMode = "walk";
-    p.lh = 30 * Math.sin(ph) * amt;          p.rh = -30 * Math.sin(ph) * amt;
-    p.lk = 42 * Math.max(0, Math.sin(ph - 1.4)) * amt;
-    p.rk = 42 * Math.max(0, Math.sin(ph - 1.4 + Math.PI)) * amt;
-    p.la = 14 + 16 * Math.sin(ph) * amt;     p.ra = 14 - 16 * Math.sin(ph) * amt;
-    p.le = 22; p.re = 22;
-    p.bob = (-1.6 + 1.6 * Math.cos(2 * ph)) * amt;
-    p.lean = dir * 4 * amt;
-    p.lookX = dir * 0.9;
-  }
-
+  /* ------------------------------------------------------------ repertoires ---
+     seq: frames in order (looped for the action's duration), fps, travel speed in
+     character-heights per second, bob/sway/hop amounts, effects and lines to say.
+     shuffle: pick frames at random instead of in order. */
+  var WALK = ["walk1", "walk2", "walk3", "walk4"];
   var ACTS = {
-    walk: {
-      start: function(b, a){
-        a.to = clamp(b.x + b.dir * rnd(0.15, 0.45) * b.w.W, b.w.W * 0.06, b.w.W * 0.94);
-        if(Math.abs(a.to - b.x) < b.w.W * 0.08) a.to = b.w.W - b.x;
-        a.speed = rnd(0.42, 0.6);
-      },
-      tick: function(b, a, dt, p){
-        var d = a.to - b.x; b.dir = d < 0 ? -1 : 1;
-        var v = a.speed * b.w.H * dt;
-        b.x += b.dir * Math.min(Math.abs(d), v);
-        a.ph = (a.ph || 0) + dt * 9.5;
-        walkPose(p, a.ph, 1, b.dir);
-        return Math.abs(d) < 2;
-      }
+    guitar: {
+      zone: "floor",
+      play: { w: 5, dur: [9, 16], fps: 5, bob: 0.02, sway: 3, fx: "notes",
+              seq: ["base", "play2", "base", "play2", "play3", "play2", "base", "play2", "sing", "sing", "play2", "base",
+                    "play2", "base", "rock", "rock", "play2", "base", "play2", "play3"],
+              say: ["Hit it!", "One more song!", "This one's for the brewers!", "Wonderwall?", "Ale-elujah!"] },
+      walk: { w: 3, seq: WALK, fps: 7, travel: 0.5, bob: 0.018 },
+      bow:  { w: 1, dur: [2.6, 2.6], fps: 2.5, once: true, seq: ["base", "bow", "bow", "bow", "base"], say: ["Thank you!", "You've been great!"] }
     },
-    idle: {
-      start: function(b, a){ a.dur = rnd(1.6, 3.2); a.look = rnd(-1, 1); },
-      tick: function(b, a, dt, p){
-        p.sy = 1 + Math.sin(b.t * 2.2) * 0.015;
-        p.la = 10 + Math.sin(b.t * 2.2) * 2; p.ra = p.la;
-        if(a.t > a.dur * 0.5) p.lookX = lerp(p.lookX, a.look, 0.08);
-        p.lookX = a.t < a.dur * 0.5 ? b.dir * 0.4 : a.look;
-        return a.t > a.dur;
-      }
+    chef: {
+      zone: "floor",
+      grill: { w: 6, dur: [10, 16], fps: 3.2, fx: "smoke", bob: 0.01, sway: 1.5,
+               seq: ["base", "base", "flip1", "flip2", "base", "shimmy", "base", "taste", "hot", "base", "flip1", "flip2", "base"],
+               say: ["Snags are on!", "Who wants a snag?", "Burnt is a flavour!", "Nearly done...", "Sausage sizzle!"] },
+      wave:  { w: 2, dur: [2.4, 3.2], fps: 2, seq: ["wave", "base", "wave"], fx: "smoke", say: ["Oi oi!", "G'day!", "Grab a snag!"] },
+      dance: { w: 1, dur: [3, 4.5], fps: 3, seq: ["shimmy", "base", "shimmy", "base"], bob: 0.03, sway: 5, fx: "smoke" },
+      push:  { w: 1, seq: ["push1", "push2"], fps: 4, travel: 0.3, bob: 0.015 }
     },
-    wave: {
-      start: function(b, a){ a.dur = 2.6; if(Math.random() < 0.55) b.say(pick(["G'day!", "Hey!", "Oi oi!", "Cheers!", "Howdy!"])); },
-      tick: function(b, a, dt, p){
-        var up = ease(a.t / 0.3) * (1 - ease((a.t - a.dur + 0.3) / 0.3));
-        p.ra = 12 + 140 * up; p.re = 14 + up * (25 + 28 * Math.sin(a.t * 13));
-        p.mood = "grin"; p.brow = 2.5 * up; p.lookX = 0;
-        p.lean = -3 * up * Math.sin(a.t * 6.5);
-        return a.t > a.dur;
-      }
+    skater: {
+      zone: "floor",
+      ride:  { w: 6, fps: 6, travel: 1.25, cross: true, fx: "dust",
+               seq: ["push1", "push2", "push1", "push2", "base", "base", "crouch", "ollie", "ollie", "land", "base", "trick", "trick", "base"],
+               hopOn: "ollie", hop: 0.32, say: ["Radical!", "Watch this!", "Hop on!", "Yeeew!"] },
+      chill: { w: 2, dur: [2.5, 4], fps: 2, seq: ["base", "trick", "base"], bob: 0.015, sway: 2 }
     },
-    dance: {
-      start: function(b, a){ a.dur = rnd(4, 6.5); a.note = 0; },
-      tick: function(b, a, dt, p){
-        var beat = a.t * 7.5;
-        p.legMode = "spread";
-        p.lh = 12 + 8 * Math.sin(beat); p.rh = 12 - 8 * Math.sin(beat);
-        p.lk = 18 + 14 * Math.max(0, Math.sin(beat)); p.rk = 18 + 14 * Math.max(0, -Math.sin(beat));
-        p.la = 130 + 40 * Math.sin(beat); p.ra = 130 - 40 * Math.sin(beat);
-        p.le = 30 + 20 * Math.cos(beat); p.re = 30 - 20 * Math.cos(beat);
-        p.lean = 9 * Math.sin(beat / 2);
-        p.bob = -2.5 * Math.abs(Math.sin(beat));
-        b.y = 5 * Math.max(0, Math.sin(beat));
-        p.sy = 1 + 0.05 * Math.sin(beat * 2); p.sx = 2 - p.sy;
-        p.mood = Math.sin(beat / 4) > 0 ? "grin" : "oh";
-        p.eyes = Math.sin(beat / 3) > 0.7 ? "closed" : "open";
-        p.lookX = 0.6 * Math.sin(beat / 2); p.brow = 2;
-        a.note -= dt;
-        if(a.note <= 0){ a.note = 0.55; b.w.spawn("note", b, 0); }
-        if(a.t > a.dur){ b.y = 0; return true; }
-        return false;
-      }
+    cowboy: {
+      zone: "floor",
+      lasso: { w: 5, dur: [6, 10], fps: 6, seq: ["lasso1", "lasso2", "lasso1", "lasso2", "lasso1", "lasso2", "lasso1", "lasso2",
+                                                 "lasso3", "lasso3", "base", "tip", "tip", "base"],
+               say: ["Yee-haw!", "Giddy up!", "Rodeo time!", "Howdy partner!"] },
+      walk:  { w: 4, seq: WALK, fps: 6, travel: 0.4, bob: 0.02, sway: 3 },
+      tip:   { w: 2, dur: [2.2, 3], fps: 2, seq: ["tip", "tip", "base"], say: ["Howdy!", "Ma'am.", "Evenin'."] }
     },
-    jump: {
-      start: function(b, a){ a.n = Math.random() < 0.35 ? 2 : 1; a.len = 1.15; a.dur = a.len * a.n; a.land = 0; },
-      tick: function(b, a, dt, p){
-        var t = a.t % a.len, air = (t - 0.28) / 0.6;
-        p.legMode = "spread";
-        if(t < 0.28){                         /* crouch */
-          var c = ease(t / 0.28);
-          p.lh = p.rh = 24 * c; p.lk = p.rk = 48 * c; p.bob = 8 * c; p.sy = 1 - 0.1 * c; p.sx = 1 + 0.08 * c;
-          p.la = p.ra = 12 - 8 * c; p.mood = "focus"; p.brow = -1.5 * c; b.y = 0;
-        } else if(air < 1){                   /* up, up and away */
-          b.y = 46 * Math.sin(Math.PI * air);
-          p.sy = 1.08 - 0.08 * air; p.sx = 2 - p.sy;
-          p.lh = p.rh = 10 + 25 * air; p.lk = p.rk = 20 + 50 * air;
-          p.la = p.ra = 150 - 20 * air; p.le = p.re = 20; p.mood = "grin"; p.brow = 3;
-          a.landed = false;
-        } else {                               /* land: squash and recover */
-          b.y = 0;
-          if(!a.landed){ a.landed = true; b.w.spawn("puff", b, 0); }
-          var r = ease((t - 0.88) / 0.27);
-          p.sy = 0.86 + 0.14 * r; p.sx = 2 - p.sy; p.bob = 5 * (1 - r);
-          p.lh = p.rh = 18 * (1 - r); p.lk = p.rk = 36 * (1 - r); p.la = p.ra = 40 * (1 - r) + 12 * r; p.mood = "grin";
-        }
-        return a.t >= a.dur;
-      }
+    dancer: {
+      zone: "floor",
+      dance: { w: 6, dur: [7, 13], fps: 3.6, shuffle: ["d1", "d2", "d3", "d4", "d5", "d6", "base"], bob: 0.035, sway: 6,
+               hopOn: "d5", hop: 0.16, fx: "notes", say: ["Woo!", "Party!", "Feel the hops!", "Dance floor's open!"] },
+      walk:  { w: 4, seq: WALK, fps: 8, travel: 0.6, bob: 0.025 }
     },
-    sit: {
-      start: function(b, a){ a.dur = rnd(4, 7); a.sleep = Math.random() < 0.4; a.z = 0.6; if(a.sleep) a.dur += 3; },
-      tick: function(b, a, dt, p){
-        var down = ease(a.t / 0.5) * (1 - ease((a.t - a.dur + 0.5) / 0.5));
-        p.legMode = "walk";
-        var kick = a.sleep ? 0 : Math.sin(a.t * 5.5);
-        p.lh = 88 * down - (a.sleep ? 0 : 12 * kick * down);
-        p.rh = 88 * down + (a.sleep ? 0 : 12 * kick * down);
-        p.lk = p.rk = 6 * down;
-        p.bob = 28 * down;
-        p.la = p.ra = 12 + 22 * down; p.le = p.re = 14 + 26 * down;
-        p.lookX = b.dir * 0.3;
-        if(a.sleep && a.t > 1.4 && a.t < a.dur - 0.6){
-          p.eyes = "closed"; p.mood = "sleep"; p.lean = -6 * down;
-          p.sy = 1 + 0.025 * Math.sin(a.t * 2); p.lookX = 0; p.lookY = 0.4;
-          a.z -= dt; if(a.z <= 0){ a.z = 1.1; b.w.spawn("z", b, 0); }
-        } else {
-          p.mood = "smile";
-        }
-        return a.t > a.dur;
-      }
+    stout: {
+      zone: "floor",
+      walk:   { w: 5, seq: WALK, fps: 6, travel: 0.42, bob: 0.018 },
+      cheers: { w: 3, dur: [2.6, 3.4], fps: 2, seq: ["base", "cheers", "cheers", "sip", "base"], fx: "foam",
+                say: ["Cheers!", "Sláinte!", "Bottoms up!", "To the brewers!"] },
+      laugh:  { w: 2, dur: [2.5, 3.5], fps: 3, seq: ["laugh", "base", "laugh", "laugh", "base"], bob: 0.03, say: ["Ha! Classic!", "Stop it!"] },
+      wave:   { w: 2, dur: [2, 3], fps: 2, seq: ["wave", "base", "wave"], say: ["G'day!", "Oi oi!"] },
+      yawn:   { w: 1, dur: [3, 3.6], fps: 1.6, seq: ["yawn", "yawn", "base"] }
     },
-    juggle: {
-      start: function(b, a){
-        a.dur = rnd(4.5, 6.5);
-        var g = mk("g", {}, b.propFront), i; a.caps = [];
-        for(i = 0; i < 3; i++){
-          var c = mk("g", {}, g);
-          mk("circle", { r: 5.2, fill: pick(["#e53935", "#fbc02d", "#1e88e5", "#43a047"]), stroke: OUT, "stroke-width": 1.6,
-                         "stroke-dasharray": "1.6 1.1" }, c);
-          mk("circle", { r: 3, fill: "rgba(255,255,255,.35)" }, c);
-          a.caps.push(c);
-        }
-        a.g = g;
-      },
-      tick: function(b, a, dt, p){
-        var T = 1.05, i;
-        p.legMode = "spread"; p.lh = p.rh = 5;
-        var lift = ease(a.t / 0.3);
-        for(i = 0; i < 3; i++){
-          var ph = ((a.t / T) + i / 3) % 1;
-          /* a cascade: up from one hand, over the head, down to the other */
-          var leftToRight = Math.floor((a.t / T) + i / 3) % 2 === 0;
-          var sx = leftToRight ? -20 : 20, ex = -sx;
-          var x = lerp(sx, ex, ph), y = -52 - 104 * 4 * ph * (1 - ph);
-          a.caps[i].setAttribute("transform", "translate(" + f1(x) + "," + f1(y) + ") rotate(" + f1(ph * 720) + ")");
-          a.caps[i].setAttribute("opacity", lift);
-        }
-        p.la = 38 + 18 * Math.max(0, Math.sin(a.t * 6)); p.ra = 38 + 18 * Math.max(0, -Math.sin(a.t * 6));
-        p.le = p.re = 70;
-        p.lookX = 0.8 * Math.sin(a.t * (Math.PI * 2 / T)); p.lookY = -0.9;
-        p.mood = "focus"; p.brow = 1.5;
-        if(a.t > a.dur){ if(a.g.parentNode) a.g.parentNode.removeChild(a.g); return true; }
-        return false;
-      }
+    sitter: {
+      zone: "ledge",
+      kick:   { w: 5, dur: [5, 9], fps: 3.2, seq: ["kick1", "kick2"], bob: 0.008 },
+      sip:    { w: 3, dur: [2.6, 3.4], fps: 1.6, seq: ["base", "sip", "sip", "base"] },
+      cheers: { w: 2, dur: [2.4, 3], fps: 2, seq: ["cheers", "cheers", "base"], fx: "foam", say: ["Cheers!", "Up here!", "Bottoms up!"] },
+      point:  { w: 2, dur: [2.4, 3.2], fps: 2.4, seq: ["point", "kick1", "point"], say: ["Ha! Look at him!", "Nice moves!", "Nailed it!"] },
+      doze:   { w: 1, dur: [6, 9], fps: 1, seq: ["doze"], fx: "zzz" }
     },
-    trip: {
-      start: function(b, a){ a.ph = 0; a.stars = 0; },
-      tick: function(b, a, dt, p){
-        var t = a.t;
-        if(t < 0.9){
-          b.x = clamp(b.x + b.dir * 0.55 * b.w.H * dt, b.w.W * 0.05, b.w.W * 0.95);
-          a.ph += dt * 10; walkPose(p, a.ph, 1, b.dir);
-        } else if(t < 1.35){                   /* whoops */
-          var f = ease((t - 0.9) / 0.45);
-          p.lean = b.dir * 88 * f; p.la = p.ra = 12 + 150 * f; p.le = p.re = 10; p.mood = "oh"; p.brow = 4;
-          p.lh = -20 * f; p.rh = 20 * f; b.y = 27 * f;
-          if(!a.thud && f > 0.98){ a.thud = true; b.w.spawn("puff", b, b.dir * 60); }
-        } else if(t < 3.2){                    /* seeing stars */
-          p.lean = b.dir * 88; p.la = p.ra = 160; p.mood = "wobble"; p.eyes = "dizzy"; b.y = 27;
-          a.stars -= dt; if(a.stars <= 0){ a.stars = 0.5; b.w.spawn("star", b, b.dir * 70); }
-        } else {                               /* dust off */
-          var u = ease((t - 3.2) / 0.6);
-          p.lean = b.dir * 88 * (1 - u); p.la = p.ra = 160 - 148 * u; p.mood = u > 0.6 ? "grin" : "wobble"; b.y = 27 * (1 - u);
-          if(u >= 1){ b.y = 0; return true; }
-        }
-        return false;
-      }
-    },
-    skate: {
-      start: function(b, a){
-        a.to = b.x < b.w.W / 2 ? b.w.W * rnd(0.7, 0.92) : b.w.W * rnd(0.08, 0.3);
-        b.dir = a.to > b.x ? 1 : -1;
-        var g = a.g = mk("g", {}, b.propBack);
-        mk("path", { d: "M-24,-3 Q-28,-3 -28.5,-8 L-25,-7 L25,-7 L28.5,-8 Q28,-3 24,-3 Z", fill: pick(["#e5483b", "#2f80ed", "#1fb36f", "#8b5cf6"]), stroke: OUT, "stroke-width": 2, "stroke-linejoin": "round" }, g);
-        mk("path", { d: "M-20,-5 L20,-5", stroke: "rgba(255,255,255,.55)", "stroke-width": 1.4, "stroke-dasharray": "3 2" }, g);
-        a.wheels = [mk("circle", { cx: -15, cy: -2, r: 3.6, fill: "#f4f4f4", stroke: OUT, "stroke-width": 1.8 }, g),
-                    mk("circle", { cx: 15, cy: -2, r: 3.6, fill: "#f4f4f4", stroke: OUT, "stroke-width": 1.8 }, g)];
-        a.ollie = rnd(0.8, 1.6);
-      },
-      tick: function(b, a, dt, p){
-        var d = a.to - b.x, done = Math.abs(d) < 3;
-        var push = a.t < 0.9;                  /* a couple of kicks to get going */
-        var v = (push ? 0.5 : 0.95) * b.w.H * dt;
-        b.x += b.dir * Math.min(Math.abs(d), v);
-        p.legMode = "spread"; p.lh = p.rh = 14; p.lk = p.rk = 26; p.bob = 3;
-        p.la = p.ra = 75 + 8 * Math.sin(b.t * 3); p.le = p.re = 10;
-        p.lean = -b.dir * 6; p.lookX = b.dir; p.mood = "grin"; p.brow = 1;
-        if(push){ p.legMode = "walk"; p.rh = -35 * Math.sin(a.t * 7); p.rk = 20; p.lh = 6; p.lk = 10; }
-        var oy = 0, ot = a.t - a.ollie;
-        if(ot > 0 && ot < 0.7){ oy = 30 * Math.sin(Math.PI * ot / 0.7); p.la = p.ra = 120; }
-        b.y = oy + 12;
-        a.g.setAttribute("transform", "translate(0,10.6) rotate(" + f1(ot > 0 && ot < 0.7 ? -b.dir * 12 * Math.sin(Math.PI * ot / 0.7) : 0) + ")");
-        if(done){ b.y = 0; if(a.g.parentNode) a.g.parentNode.removeChild(a.g); return true; }
-        return false;
-      }
-    },
-    /* clinking glasses: started on BOTH buddies by the world */
-    cheers: {
-      start: function(b, a){ a.stage = 0; },
-      tick: function(b, a, dt, p){
-        var o = a.other; if(!o || o.act !== "cheers"){ return true; }
-        var gap = b.w.scale * 74;
-        var target = (b.x + o.x) / 2 - b.dir * gap / 2;
-        if(a.stage === 0){
-          b.dir = o.x > b.x ? 1 : -1; target = (b.x + o.x) / 2 - b.dir * gap / 2;
-          var d = target - b.x;
-          if(Math.abs(d) > 2){
-            b.x += (d < 0 ? -1 : 1) * Math.min(Math.abs(d), 0.5 * b.w.H * dt);
-            a.ph = (a.ph || 0) + dt * 9.5; walkPose(p, a.ph, 1, d < 0 ? -1 : 1); return false;
-          }
-          a.ready = true;
-          if(!o.actState.ready){ p.lookX = b.dir; p.mood = "grin"; return false; }
-          a.stage = 1; a.t0 = a.t;
-        }
-        var u = a.t - a.t0;
-        var lean = u < 0.45 ? ease(u / 0.45) : u < 0.7 ? 1 - 0.25 * Math.sin((u - 0.45) / 0.25 * Math.PI) : 1 - ease((u - 0.7) / 0.6);
-        p.lean = b.dir * 16 * lean; p.lookX = b.dir; p.mood = u > 0.4 ? "grin" : "smile"; p.brow = 3 * lean;
-        p.ra = p.la = 12 + 30 * lean;
-        if(u > 0.42 && !a.clinked){
-          a.clinked = true;
-          if(b.dir > 0){ b.w.spawn("splash", b, 34); b.say(pick(["Cheers!", "Cheers!", "Prost!", "Skål!", "Salud!", "Bottoms up!"])); }
-        }
-        if(u > 1.5){ p.lean = 0; return true; }
-        return false;
-      }
+    fisher: {
+      zone: "ledge",
+      fish: { w: 6, dur: [9, 15], fps: 2.2, seq: ["base", "wait", "wait", "base", "wait", "wait", "bite", "reel", "reel", "bite", "reel", "catch", "catch", "base"],
+              say: ["Got one!", "Hop catch!", "Too small!", "Nibble nibble...", "The big one!"] },
+      yawn: { w: 1, dur: [3, 3.6], fps: 1.4, seq: ["wait", "yawn", "yawn", "wait"] }
     }
   };
 
-  var WEIGHTS = [["walk", 30], ["idle", 12], ["wave", 9], ["dance", 9], ["jump", 8], ["sit", 9],
-                 ["juggle", 7], ["trip", 4], ["skate", 6]];
+  /* every floor character can stop and look the other way for a moment */
+  (function(){ for(var k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === "floor")
+    ACTS[k].pause = { w: 2, dur: [0.8, 2.2], fps: 1, seq: ["base"], turn: true, bob: 0.008 }; })();
+  function moveAct(b){ var r = b.rep; return r.walk ? "walk" : r.push ? "push" : r.ride ? "ride" : null; }
+
+  /* ------------------------------------------------------------ gags ---
+     Scripted funny moments. Each step: frame(s) f for t seconds; optional fps (cycle
+     frames), fx at the start, a line to say, a hop (height in char-heights), a move
+     (char-heights, + = the way it faces), a lean/fall angle rot, and wob (drunk sway).
+     react: other characters (by name) who respond with an act when it lands. */
+  var GAGS = {
+    flare: { who: "chef", react: { stout: "laugh", sitter: "point", dancer: "walk" }, steps: [
+      { f: ["base", "flip1"], t: 1.4, fps: 3 },
+      { f: "flip2", t: 0.35, fx: "flame" },
+      { f: "scared", t: 1.3, hop: 0.28, say: ["AAARGH!", "WHOA!", "MY FOAM!"] },
+      { f: "singed", t: 3.2, fx: "soot", say: ["...I meant to do that.", "Extra crispy!", "Who turned the gas up?"] },
+      { f: "base", t: 0.8 } ] },
+    drunk: { who: "stout", react: { sitter: "point", chef: "wave" }, steps: [
+      { f: "tipsy", t: 2.4, wob: 9, say: ["*hic*"] },
+      { f: ["tipsy", "base"], t: 1.6, fps: 2, wob: 12, say: ["One more... *hic*"] },
+      { f: "stagger", t: 1.2, move: 0.35, wob: 16 },
+      { f: "fall", t: 3.6, fx: "thud", hop: 0.12 },
+      { f: "fall", t: 0.1, fx: "stars" },
+      { f: "dazed", t: 3, fx: "stars", say: ["Who moved the floor?", "I'm fine. Totally fine.", "Pretty stars..."] },
+      { f: "base", t: 1 } ] },
+    wipeout: { who: "skater", react: { cowboy: "tip", sitter: "point" }, steps: [
+      { f: ["push1", "push2"], t: 1.4, fps: 6, move: 1.6 },
+      { f: "crouch", t: 0.3, move: 0.3 },
+      { f: "wipeout", t: 0.8, hop: 0.45, move: 0.7, say: ["WHOOOA!"] },
+      { f: "crashed", t: 0.1, fx: "thud" },
+      { f: "crashed", t: 3, fx: "stars", say: ["Nailed it.", "Totally meant that.", "Ow."] },
+      { f: "base", t: 0.8 } ] },
+    snap: { who: "guitar", react: { dancer: "dance" }, steps: [
+      { f: ["base", "play2"], t: 2.4, fps: 5, fx: "notes" },
+      { f: "play3", t: 0.3 },
+      { f: "snap", t: 2.4, hop: 0.1, say: ["TWANG!", "*SPROING*"] },
+      { f: "base", t: 1.2, say: ["...unplugged set it is."] } ] },
+    slip: { who: "dancer", react: { stout: "laugh", sitter: "point" }, steps: [
+      { f: ["d1", "d2", "d3"], t: 2.2, fps: 3.6, fx: "notes" },
+      { f: "slip", t: 0.9, hop: 0.3, move: 0.3, say: ["WHOOPS!"] },
+      { f: "slip", t: 0.1, fx: "thud" },
+      { f: "base", t: 1.8, say: ["I'm OK!", "Totally choreographed."] } ] },
+    tangle: { who: "cowboy", react: { skater: "chill", sitter: "point" }, steps: [
+      { f: ["lasso1", "lasso2"], t: 2.2, fps: 6, say: ["Watch this, partner!"] },
+      { f: "tangled", t: 0.1, fx: "thud" },
+      { f: "tangled", t: 3.4, hop: 0.06, say: ["Nobody saw that.", "Little help here?"] },
+      { f: "base", t: 1 } ] },
+    startle: { who: "sitter", react: { fisher: "yawn" }, steps: [
+      { f: "doze", t: 3.6, fx: "zzz" },
+      { f: "startle", t: 1.3, hop: 0.12, say: ["WHOA!", "I'm awake!"] },
+      { f: "base", t: 1.4, say: ["...that was close."] } ] },
+    ladder: { who: "stout", enters: true, react: { sitter: "point", guitar: "play" }, steps: [
+      { f: ["carry1", "carry2"], fps: 4, walkTo: "spot", t: 99, say: ["Hold my beer...", "Make way!", "Ladder coming through!"] },
+      { f: "base", t: 1.0, ladder: "raise" },
+      { f: ["climb1", "climb2"], fps: 3, t: 4.6, climb: 1 },
+      { f: "top", t: 3.8, climb: 1, say: ["Best seat in the house!", "I can see the brewery from here!", "Who ordered a tall one?", "Top shelf!"] },
+      { f: ["climb1", "climb2"], fps: 3, t: 3.6, climb: 0 },
+      { f: "base", t: 1.0, ladder: "lower" },
+      { f: ["carry1", "carry2"], fps: 4, walkTo: "off", t: 99 } ] },
+    boot: { who: "fisher", react: { sitter: "point" }, steps: [
+      { f: "wait", t: 2.4 },
+      { f: ["bite", "reel"], t: 1.8, fps: 3, say: ["Big one!"] },
+      { f: "boot", t: 3, say: ["...a boot.", "Not again.", "Size nine?"] },
+      { f: "base", t: 1 } ] }
+  };
+
+  /* ------------------------------------------------------------ a character --- */
+  function Buddy(world, name, x){
+    this.w = world; this.name = name; this.rep = ACTS[name];
+    this.x = x; this.y = 0; this.dir = 1; this.t = rnd(0, 9);
+    this.act = null; this.actT = 0; this.frame = ""; this.lastAct = ""; this.to = x;
+    var m = CAST[name]; this.aspect = m ? m.w / m.h : 1;
+    var el = this.el = document.createElement("div"); el.className = "bb2";
+    var sh = this.sh = document.createElement("div"); sh.className = "bb2-sh";
+    var inner = this.inner = document.createElement("div"); inner.className = "bb2-in";
+    this.imgs = [document.createElement("img"), document.createElement("img")];
+    this.imgs[0].alt = this.imgs[1].alt = ""; this.top = 0;
+    inner.appendChild(this.imgs[0]); inner.appendChild(this.imgs[1]);
+    if(world.zone === "floor") el.appendChild(sh);
+    el.appendChild(inner); world.stage.appendChild(el);
+    this.size();
+    this.show("base", true);
+  }
+  Buddy.prototype.size = function(){
+    var h = this.w.charH * (this.rep.scale || 1), wd = h * this.aspect;
+    this.h = h; this.wd = wd;
+    this.inner.style.width = wd + "px"; this.inner.style.height = h + "px";
+    this.inner.style.marginLeft = (-wd / 2) + "px"; this.inner.style.marginTop = (-h) + "px";
+    this.sh.style.width = (wd * 0.55) + "px"; this.sh.style.marginLeft = (-wd * 0.275) + "px";
+  };
+  /* cross-fade to a new painted frame: the hidden layer takes the new picture and
+     fades up over the old one, then the old one drops away */
+  Buddy.prototype.show = function(f, instant){
+    if(!has(this.name, f)) f = "base";
+    if(f === this.frame) return;
+    this.frame = f;
+    var next = this.imgs[1 - this.top], cur = this.imgs[this.top];
+    next.src = src(this.name, f);
+    var tr = instant ? "none" : "opacity .1s linear";
+    next.style.transition = next.style.webkitTransition = tr;
+    next.style.zIndex = 2; cur.style.zIndex = 1;
+    next.style.opacity = 1;
+    var self = this, c = cur;
+    setTimeout(function(){ if(self.imgs[self.top] !== c){ c.style.transition = c.style.webkitTransition = "none"; c.style.opacity = 0; } }, instant ? 0 : 130);
+    this.top = 1 - this.top;
+  };
 
   Buddy.prototype.choose = function(){
-    var w = this.w;
-    /* every so often, two free buddies meet in the middle and clink */
-    if(Math.random() < 0.16 && w.buddies.length > 1){
-      var mate = null, best = 1e9, i;
-      for(i = 0; i < w.buddies.length; i++){
-        var o = w.buddies[i];
-        if(o === this || o.busy || o.act === "cheers") continue;
-        var dd = Math.abs(o.x - this.x);
-        if(dd < best){ best = dd; mate = o; }
-      }
-      if(mate && best < w.W * 0.6){ w.pair(this, mate); return; }
+    var rep = this.rep, names = [], total = 0, k, i, r;
+    for(k in rep) if(rep.hasOwnProperty(k) && rep[k] && rep[k].w){
+      if(k === this.lastAct && keys(rep).length > 3) continue;
+      names.push(k); total += rep[k].w;
     }
-    var total = 0, j, r;
-    for(j = 0; j < WEIGHTS.length; j++) total += WEIGHTS[j][1];
     r = Math.random() * total;
-    for(j = 0; j < WEIGHTS.length; j++){ r -= WEIGHTS[j][1]; if(r <= 0) break; }
-    var name = WEIGHTS[Math.min(j, WEIGHTS.length - 1)][0];
-    if(name === this.act && name !== "walk") name = "walk";
-    this.begin(name);
+    for(i = 0; i < names.length; i++){ r -= rep[names[i]].w; if(r <= 0) break; }
+    this.begin(names[Math.min(i, names.length - 1)]);
   };
 
-  Buddy.prototype.begin = function(name, extra){
-    /* a skateboard or juggling caps never outlive the activity that brought them */
-    while(this.propFront.firstChild) this.propFront.removeChild(this.propFront.firstChild);
-    while(this.propBack.firstChild) this.propBack.removeChild(this.propBack.firstChild);
-    this.act = name; this.actState = extra || {}; this.actState.t = 0; this.y = 0;
-    ACTS[name].start(this, this.actState);
+  Buddy.prototype.gag = function(name){
+    var g = GAGS[name]; if(!g) return;
+    this.act = "gag:" + name; this.a = { gag: g, fps: 3 }; this.g = g; this.si = -1; this.sT = 0; this.actT = 0;
+    this.lastAct = this.act; this.rot = 0; this.climbFrom = 0;
+    var W = this.w.W; this.gagSpot = pick([0.22, 0.3, 0.7, 0.78]) * W;
+    this.nextStep();
+  };
+  Buddy.prototype.nextStep = function(){
+    this.si++; this.sT = 0; this.fT = 0; this.idx = 0; this.climbFrom = this.y;
+    var st = this.g.steps[this.si]; if(!st) return false;
+    if(st.fx) this.w.fx(st.fx, this);
+    if(st.say) this.w.say(this, pick(st.say));
+    this.show(typeof st.f === "string" ? st.f : st.f[0]);
+    if(this.si === 2 && this.g.react) this.w.react(this.g.react, this);
+    return true;
+  };
+  Buddy.prototype.begin = function(name, opts){
+    var a = this.rep[name]; if(!a) return;
+    if(this.g) return;                     /* never cut a gag short */
+    this.act = name; this.a = a; this.actT = 0; this.lastAct = name; this.idx = 0; this.fT = 0;
+    this.fxT = 0.3; this.said = false;
+    this.dur = a.dur ? rnd(a.dur[0], a.dur[1]) : 99;
+    if(a.travel){
+      var W = this.w.W, m = this.wd * 0.5 + 10;
+      if(opts && opts.to != null) this.to = opts.off ? opts.to : clamp(opts.to, m, W - m);
+      else if(a.cross) this.to = this.x < W / 2 ? rnd(W * 0.72, W - m) : rnd(m, W * 0.28);
+      else {
+        /* head for the emptiest spot on the bar, so they spread out instead of piling up */
+        var best = this.x, bestGap = -1, c, k2, gap, o;
+        for(var tries = 0; tries < 14; tries++){
+          c = rnd(m, W - m); if(Math.abs(c - this.x) < W * 0.12) continue;
+          gap = 1e9;
+          for(k2 = 0; k2 < this.w.buddies.length; k2++){
+            o = this.w.buddies[k2]; if(o === this) continue;
+            gap = Math.min(gap, Math.abs(c - o.x), Math.abs(c - (o.a && o.a.travel ? o.to : o.x)));
+          }
+          if(gap > bestGap){ bestGap = gap; best = c; }
+        }
+        this.to = best;
+      }
+      this.dir = this.to >= this.x ? 1 : -1;
+    }
+    if(a.turn) this.dir = -this.dir;
+    this.sayLater = a.say && Math.random() < 0.55 ? rnd(0.4, 1.6) : -1;
+  };
+
+  /* coming on and going off: walk in from an edge, walk out past the nearest edge */
+  Buddy.prototype.enter = function(gagName){
+    var W = this.w.W, side = Math.random() < 0.5 ? -1 : 1;
+    this.away = false; this.leaving = false; this.g = null; this.act = null;
+    this.el.style.display = ""; this.el.style.opacity = 1;
+    if(this.w.zone === "ledge"){ this.pop = { t: 0, dir: 1 }; return; }
+    this.x = side < 0 ? -this.wd * 0.7 : W + this.wd * 0.7; this.dir = -side;
+    if(gagName){ this.gag(gagName); return; }
+    var mv = moveAct(this); if(mv) this.begin(mv);
+  };
+  Buddy.prototype.exit = function(){
+    if(this.g || this.away || this.leaving) return;
+    if(this.w.zone === "ledge"){ this.leaving = true; this.pop = { t: 0, dir: -1 }; return; }
+    var mv = moveAct(this); if(!mv) return;
+    var W = this.w.W, side = this.x < W / 2 ? -1 : 1;
+    this.leaving = true; this.act = null;
+    this.begin(mv, { to: side < 0 ? -this.wd * 0.8 : W + this.wd * 0.8, off: true });
+  };
+  Buddy.prototype.goAway = function(){
+    this.away = true; this.leaving = false; this.act = null; this.g = null;
+    this.el.style.display = "none"; this.awayT = rnd(10, 45);
+  };
+
+  Buddy.prototype.tickGag = function(dt){
+    var st = this.g.steps[this.si], H = this.h, flip = this.dir < 0 ? -1 : 1;
+    this.sT += dt; this.fT += dt;
+    if(typeof st.f !== "string" && st.fps && this.fT >= 1 / st.fps){ this.fT = 0; this.idx++; this.show(st.f[this.idx % st.f.length]); }
+    var u = Math.min(1, this.sT / st.t), arrived = false;
+    if(st.walkTo){
+      var W2 = this.w.W, tx = st.walkTo === "off" ? (this.x < W2 / 2 ? -this.wd * 0.8 : W2 + this.wd * 0.8) : this.gagSpot;
+      if(st.walkTo === "off" && this.offTo == null) this.offTo = tx;
+      if(st.walkTo === "off") tx = this.offTo;
+      var dd = tx - this.x, vv = 0.42 * H * dt;
+      this.dir = dd >= 0 ? 1 : -1; flip = this.dir;
+      if(Math.abs(dd) <= vv){ this.x = tx; arrived = true; } else this.x += this.dir * vv;
+    }
+    if(st.ladder) this.w.ladder(this, st.ladder, u);
+    if(st.move){
+      var m = this.w.W, nx = this.x + st.move * H * flip * dt / st.t;
+      this.x = clamp(nx, this.wd * 0.5, m - this.wd * 0.5);
+    }
+    var hop = st.hop ? st.hop * H * Math.sin(u * Math.PI) : 0;
+    var wob = st.wob ? st.wob * Math.sin(this.t * 3.1) : 0;
+    if(st.climb != null){
+      var cu = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      this.y = this.climbFrom + (st.climb * this.w.climbH - this.climbFrom) * cu + 2 * Math.abs(Math.sin(this.t * 9));
+    } else this.y = hop;
+    var lean = wob, sq = 1 + 0.014 * Math.sin(this.t * 6);
+    this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + (this.w.floor - this.y).toFixed(1) + "px,0)";
+    this.inner.style.transform = this.inner.style.webkitTransform =
+      "rotate(" + (lean * flip).toFixed(2) + "deg) scale(" + (flip * (2 - sq)).toFixed(3) + "," + sq.toFixed(3) + ")";
+    this.sh.style.transform = this.sh.style.webkitTransform = "translate3d(0," + this.y.toFixed(1) + "px,0) scale(" + Math.max(0.4, 1 - this.y / H * 1.6).toFixed(2) + ",1)";
+    if((this.sT >= st.t || (st.walkTo && arrived)) && !this.nextStep()){
+      var gone = this.g.enters; this.g = null; this.act = null; this.offTo = null;
+      if(gone) this.goAway();
+    }
   };
 
   Buddy.prototype.tick = function(dt){
     this.t += dt;
-    this.nextBlink -= dt;
-    if(this.blinkT > 0) this.blinkT -= dt;
-    else if(this.nextBlink <= 0){ this.blinkT = 0.13; this.nextBlink = rnd(2, 5.5); }
-    if(!this.act) this.choose();
-    var p = rest(); p.lookX = this.dir * 0.4;
-    this.actState.t += dt;
-    var done = ACTS[this.act].tick(this, this.actState, dt, p);
-    this.pose = p;
-    /* bubbles keep rising in the beer */
-    for(var i = 0; i < this.fizz.length; i++){
-      var f = this.fizz[i]; f.y -= f.v * dt;
-      if(f.y < -87){ f.y = -33; f.x = rnd(-18, 18); }
-      f.el.setAttribute("cx", f1(f.x + Math.sin(this.t * 3 + i) * 0.8)); f.el.setAttribute("cy", f1(f.y));
+    if(this.pop){
+      /* on the beam: rise up from behind it, or sink down behind it */
+      var pp = this.pop; pp.t += dt; var pu = Math.min(1, pp.t / 0.7), vis = pp.dir > 0 ? pu : 1 - pu;
+      this.el.style.opacity = vis.toFixed(2);
+      this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + (this.w.floor + (1 - vis) * this.h * 0.5).toFixed(1) + "px,0)";
+      if(pu >= 1){ this.pop = null; if(pp.dir < 0){ this.goAway(); return; } }
+      else return;
     }
-    this.apply();
-    if(done){ this.act = null; }
+    if(this.g){ this.tickGag(dt); return; }
+    if(!this.act) this.choose();
+    var a = this.a; this.actT += dt; this.fT += dt;
+    /* next painted frame */
+    var step = 1 / (a.fps || 3);
+    if(this.fT >= step){
+      this.fT -= step;
+      if(a.shuffle){ var f, guard = 0; do { f = pick(a.shuffle); } while(f === this.frame && ++guard < 5); this.show(f); }
+      else { this.idx++; if(a.once && this.idx >= a.seq.length) this.idx = a.seq.length - 1; this.show(a.seq[this.idx % a.seq.length]); }
+    }
+    /* travel */
+    var done = false, H = this.h;
+    if(a.travel){
+      var d = this.to - this.x, v = a.travel * H * dt;
+      if(Math.abs(d) <= v){ this.x = this.to; done = true; } else this.x += (d > 0 ? 1 : -1) * v;
+    } else if(this.actT >= this.dur) done = true;
+    /* motion: bob on the frame beat, sway, squash and stretch, hops */
+    var beat = this.t * Math.PI * (a.fps || 3);
+    var bob = (a.bob || 0.012) * H * Math.abs(Math.sin(beat));
+    var hop = 0;
+    if(a.hop && this.frame === a.hopOn){ this.hopT = (this.hopT || 0) + dt; hop = a.hop * H * Math.sin(Math.min(1, this.hopT / 0.45) * Math.PI); }
+    else this.hopT = 0;
+    var sway = (a.sway || 1.2) * Math.sin(this.t * 1.7);
+    var sq = 1 + 0.016 * Math.sin(beat * 2);
+    this.y = bob + hop;
+    /* effects and lines */
+    if(a.fx){ this.fxT -= dt; if(this.fxT <= 0){ this.fxT = a.fx === "smoke" ? 0.2 : a.fx === "dust" ? 0.14 : a.fx === "zzz" ? 1.1 : a.fx === "foam" ? 0.08 : 0.55; this.w.fx(a.fx, this); } }
+    if(this.sayLater >= 0 && this.actT >= this.sayLater && !this.said){ this.said = true; this.w.say(this, pick(a.say)); }
+    var flip = this.dir < 0 ? -1 : 1;
+    this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + (this.w.floor - this.y).toFixed(1) + "px,0)";
+    this.inner.style.transform = this.inner.style.webkitTransform =
+      "rotate(" + (sway * flip).toFixed(2) + "deg) scale(" + (flip * (2 - sq)).toFixed(3) + "," + sq.toFixed(3) + ")";
+    this.sh.style.transform = this.sh.style.webkitTransform = "translate3d(0," + this.y.toFixed(1) + "px,0) scale(" + Math.max(0.4, 1 - this.y / H * 1.6).toFixed(2) + ",1)";
+    if(done){
+      this.act = null;
+      if(this.leaving){ this.goAway(); return; }
+      this.w.after(this);
+    }
   };
 
-  Buddy.prototype.say = function(text){ this.w.spawn("say", this, 0, text); };
-  Buddy.prototype.destroy = function(){ if(this.root.parentNode) this.root.parentNode.removeChild(this.root); };
-
-  /* ---------------------------------------------------------------- the world --- */
-  function World(stage){
-    this.stage = stage;
-    this.svg = mk("svg", { "class": "bb-svg", "aria-hidden": "true" });
-    this.svg.style.overflow = "visible";
-    stage.appendChild(this.svg);
-    this.layer = mk("g", {}, this.svg);
-    this.fx = mk("g", {}, this.svg);
-    this.buddies = []; this.parts = [];
+  /* ------------------------------------------------------------ the stage --- */
+  function World(stage, opts){
+    this.stage = stage; this.zone = (opts && opts.zone) || "floor";
+    this.buddies = []; this.parts = []; this.party = rnd(45, 75);
+    this.gagT = this.zone === "floor" ? rnd(14, 24) : rnd(45, 70); this.deck = [];
+    this.target = this.rollTarget(); this.targetT = rnd(35, 80); this.dirT = 1.5; this.churnT = rnd(18, 35);
     this.measure();
   }
   World.prototype.measure = function(){
-    var W = this.stage.clientWidth || 1280, H = this.stage.clientHeight || 160;
-    this.W = W; this.H = H;
-    this.svg.setAttribute("width", W); this.svg.setAttribute("height", H);
-    this.svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-    this.scale = H / 150;
-    this.floor = H - H * 0.04;
+    this.W = this.stage.clientWidth || 1280; this.H = this.stage.clientHeight || 200;
+    this.charH = this.zone === "ledge" ? this.H * 1.0 : this.H * 0.9;
+    this.floor = this.zone === "ledge" ? this.H * 1.5 : this.H * 0.94;
+    /* how far up the ladder goes: from the bar to the top of the beer list (about 25% down the screen) */
+    var r = this.stage.getBoundingClientRect ? this.stage.getBoundingClientRect() : { top: 0 };
+    this.climbH = Math.max(this.H, r.top + this.floor - (window.innerHeight || 1080) * 0.245);
+    for(var i = 0; i < this.buddies.length; i++) this.buddies[i].size();
   };
-  World.prototype.pair = function(a, b){
-    var sa = { other: b }, sb = { other: a };
-    a.begin("cheers", sa); b.begin("cheers", sb);
+  World.prototype.rollTarget = function(){
+    return this.zone === "ledge" ? pick([1, 1, 2, 2, 2, 0]) : pick([2, 3, 3, 4, 4, 2, 3]);
   };
-  World.prototype.setColors = function(colors){
-    colors = (colors && colors.length ? colors : ["#e0a63a", "#c0571f", "#f3c745", "#3b1d0e"]).slice(0, 8);
-    var want = clamp(Math.round(this.W / (this.H * 2.1)), 3, 6);
-    while(this.buddies.length > want) this.buddies.pop().destroy();
-    var i;
-    for(i = 0; i < want; i++){
-      var c = colors[i % colors.length];
-      if(this.buddies[i]) this.buddies[i].setColor(c);
-      else { var nb = new Buddy(this, c); nb.x = (i + 0.5) / want * this.W + rnd(-0.05, 0.05) * this.W; this.buddies.push(nb); }
+  World.prototype.visible = function(){ var n = 0; for(var i = 0; i < this.buddies.length; i++) if(!this.buddies[i].away) n++; return n; };
+  World.prototype.here = function(){ var out = [], i; for(i = 0; i < this.buddies.length; i++){ var b = this.buddies[i]; if(!b.away && !b.leaving) out.push(b); } return out; };
+  /* keep 2-4 on the bar (0-2 on the beam): bring someone on or send someone off, at random */
+  World.prototype.direct = function(dt){
+    var i, here = this.here();
+    this.targetT -= dt; if(this.targetT <= 0){ this.targetT = rnd(35, 80); this.target = this.rollTarget(); }
+    for(i = 0; i < this.buddies.length; i++) if(this.buddies[i].away) this.buddies[i].awayT -= dt;
+    this.churnT -= dt;
+    this.dirT -= dt; if(this.dirT > 0) return; this.dirT = rnd(1.2, 3);
+    if(here.length < this.target || (this.churnT <= 0 && here.length <= this.target)){
+      var ready = [];
+      for(i = 0; i < this.buddies.length; i++) if(this.buddies[i].away && this.buddies[i].awayT <= 0) ready.push(this.buddies[i]);
+      if(ready.length && this.visible() < (this.zone === "ledge" ? 2 : 4)){ pick(ready).enter(); if(this.churnT <= 0 && here.length >= this.target) this.sendOff(); return; }
     }
-    /* back row first */
-    var sorted = this.buddies.slice().sort(function(x, y){ return y.lane - x.lane; });
-    for(i = 0; i < sorted.length; i++) this.layer.appendChild(sorted[i].root);
+    if(here.length > this.target || this.churnT <= 0){ this.sendOff(); }
   };
-
-  World.prototype.spawn = function(kind, b, dx, text){
-    var s = b.w.scale * b.size, g = mk("g", {}, this.fx), part = { g: g, t: 0, kind: kind };
-    var x = b.x + dx * s * (kind === "splash" ? 1 : 1), y = this.floor - (b.y + (kind === "puff" ? 2 : 122)) * s;
-    if(kind === "note"){
-      var tx = mk("text", { x: 0, y: 0, "font-size": 18, fill: pick(["#ffd166", "#ff8fab", "#8ecae6", "#b9fbc0"]),
-                             "font-family": "Barlow, Arial, sans-serif", "font-weight": 600 }, g);
-      tx.textContent = pick(["♪", "♫", "♬"]);
-      part.x = x + rnd(-20, 20) * s; part.y = y; part.vx = rnd(-12, 12); part.vy = -38; part.life = 1.6; part.sc = s;
-    } else if(kind === "z"){
-      var tz = mk("text", { x: 0, y: 0, "font-size": 16, fill: "#dfe7ff", "font-family": "Barlow, Arial, sans-serif", "font-weight": 600 }, g);
-      tz.textContent = "z";
-      part.x = x + 14 * s; part.y = y + 40 * s; part.vx = 14; part.vy = -22; part.life = 2.2; part.sc = s; part.grow = true;
-    } else if(kind === "star"){
-      mk("path", { d: "M0,-6 L1.8,-1.8 L6,0 L1.8,1.8 L0,6 L-1.8,1.8 L-6,0 L-1.8,-1.8 Z", fill: "#ffe066", stroke: OUT, "stroke-width": 1 }, g);
-      part.cx = x; part.cy = this.floor - 38 * s; part.ang = rnd(0, 6); part.life = 1.5; part.sc = s; part.orbit = true;
-    } else if(kind === "puff"){
-      var k; part.dots = [];
-      for(k = 0; k < 6; k++) part.dots.push({ el: mk("circle", { r: rnd(3, 5), fill: "rgba(255,255,255,.55)" }, g),
-                                              x: x + rnd(-10, 10) * s, y: this.floor - 2 * s, vx: rnd(-40, 40) * s / 1.4, vy: rnd(-20, -6) * s });
-      part.life = 0.7;
-    } else if(kind === "splash"){
-      var j; part.dots = [];
-      var sx0 = b.x + b.dir * 26 * s, sy0 = this.floor - 108 * s;
-      for(j = 0; j < 12; j++) part.dots.push({ el: mk("circle", { r: rnd(2, 4.5) * s * 0.8, fill: j % 3 ? "#fffaf0" : b.color, stroke: OUT, "stroke-width": 0.8 }, g),
-                                               x: sx0 + rnd(-4, 4) * s, y: sy0, vx: rnd(-70, 70) * s / 1.3, vy: rnd(-120, -50) * s / 1.3, grav: 260 * s / 1.3 });
-      part.life = 1.1;
-    } else if(kind === "say"){
-      var fs = 21;
-      var t2 = mk("text", { x: 0, y: 0, "font-size": fs, fill: "#1b1206", "text-anchor": "middle",
-                            "font-family": "Barlow, Arial, sans-serif", "font-weight": 600 }, null);
-      t2.textContent = text;
-      var wpx = Math.max(54, text.length * fs * 0.52 + 22);
-      mk("rect", { x: -wpx / 2, y: -fs - 9, width: wpx, height: fs + 16, rx: 12, fill: "#fff", stroke: OUT, "stroke-width": 1.8 }, g);
-      mk("path", { d: "M-6,6.6 L0,14 L4,6.6", fill: "#fff", stroke: OUT, "stroke-width": 1.8, "stroke-linejoin": "round" }, g);
-      mk("path", { d: "M-5,5.4 L4,5.4", stroke: "#fff", "stroke-width": 3 }, g);
-      g.appendChild(t2); t2.setAttribute("y", -3);
-      part.follow = b; part.life = 2.3; part.sc = s;
+  World.prototype.sendOff = function(){
+    var c = [], here = this.here(), i;
+    for(i = 0; i < here.length; i++) if(!here[i].g && !(here[i].a && here[i].a.travel)) c.push(here[i]);
+    if(c.length){ pick(c).exit(); this.churnT = rnd(18, 40); }
+  };
+  /* the ladder for the ladder gag: one per stage, drawn behind the climber */
+  World.prototype.ladder = function(b, mode, u){
+    if(!this.lad){
+      var L = this.lad = document.createElement("div"); L.className = "bb2-ladder";
+      var im = document.createElement("img"); im.alt = ""; im.src = BASE.replace(/chars\/$/, "") + "ladder.webp";
+      im.onerror = function(){ L.className += " drawn"; im.style.display = "none"; };
+      L.appendChild(im); this.stage.insertBefore(L, this.stage.firstChild);
     }
-    this.parts.push(part);
+    var L2 = this.lad, h = this.climbH + b.h * 0.25, w = Math.max(26, b.wd * 0.32);
+    var ang = mode === "raise" ? -90 * (1 - (u < 1 ? u * u * (3 - 2 * u) : 1)) : -90 * (u * u * (3 - 2 * u));
+    L2.style.display = "block";
+    L2.style.width = w + "px"; L2.style.height = h + "px"; L2.style.marginLeft = (-w / 2) + "px"; L2.style.marginTop = (-h) + "px";
+    L2.style.transform = L2.style.webkitTransform = "translate3d(" + b.x.toFixed(1) + "px," + this.floor.toFixed(1) + "px,0) rotate(" + (ang * b.dir).toFixed(1) + "deg)";
+    if(mode === "lower" && u >= 1) L2.style.display = "none";
   };
-
-  World.prototype.tickParts = function(dt){
-    var i, k, p;
-    for(i = this.parts.length - 1; i >= 0; i--){
-      p = this.parts[i]; p.t += dt;
-      var a = 1 - p.t / p.life;
-      if(a <= 0){ this.fx.removeChild(p.g); this.parts.splice(i, 1); continue; }
-      if(p.dots){
-        for(k = 0; k < p.dots.length; k++){
-          var d = p.dots[k];
-          d.vy += (d.grav || 0) * dt; d.x += d.vx * dt; d.y += d.vy * dt;
-          d.el.setAttribute("cx", f1(d.x)); d.el.setAttribute("cy", f1(d.y));
-        }
-        p.g.setAttribute("opacity", f1(Math.min(1, a * 2) * 100) / 100);
-      } else if(p.orbit){
-        p.ang += dt * 5;
-        p.g.setAttribute("transform", "translate(" + f1(p.cx + Math.cos(p.ang) * 16 * p.sc) + "," + f1(p.cy + Math.sin(p.ang) * 5 * p.sc) + ") scale(" + f1(p.sc * 100) / 100 + ")");
-        p.g.setAttribute("opacity", f1(Math.min(1, a * 3) * 100) / 100);
-      } else if(p.follow){
-        var b = p.follow, s = p.sc;
-        var pop = Math.min(1, p.t / 0.15);
-        p.g.setAttribute("transform", "translate(" + f1(b.x) + "," + f1(this.floor - (b.y + 146) * s) + ") scale(" + f1(s * (0.6 + 0.4 * pop) * 100) / 100 + ")");
-        p.g.setAttribute("opacity", f1(Math.min(1, a * 4) * 100) / 100);
-      } else {
-        p.x += p.vx * dt; p.y += p.vy * dt;
-        var sc = p.sc * (p.grow ? 0.8 + p.t * 0.5 : 1);
-        p.g.setAttribute("transform", "translate(" + f1(p.x + Math.sin(p.t * 4) * 4) + "," + f1(p.y) + ") scale(" + f1(sc * 100) / 100 + ")");
-        p.g.setAttribute("opacity", f1(Math.min(1, a * 2) * 100) / 100);
+  World.prototype.cast = function(){
+    var want = [], k, i;
+    for(k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === this.zone && CAST[k]) want.push(k);
+    if(this.buddies.length) return;
+    var W = this.W;
+    if(this.zone === "ledge"){
+      for(i = 0; i < want.length; i++) this.buddies.push(new Buddy(this, want[i], (i % 2 ? rnd(0.79, 0.85) : rnd(0.14, 0.2)) * W));
+    } else {
+      var spots = [0.1, 0.27, 0.6, 0.75, 0.9], j = 0;
+      for(i = 0; i < want.length; i++){
+        var x = want[i] === "chef" ? 0.4 : spots[j++ % spots.length];
+        this.buddies.push(new Buddy(this, want[i], x * W));
+      }
+    }
+    for(i = 0; i < this.buddies.length; i++){ var b = this.buddies[i]; b.dir = b.x > W / 2 ? -1 : 1; b.t = rnd(0, 20); }
+    /* only some start on screen; the rest turn up later */
+    var order = this.buddies.slice().sort(function(){ return Math.random() - 0.5; });
+    for(i = 0; i < order.length; i++) if(i >= this.target){ order[i].goAway(); order[i].awayT = rnd(4, 40); }
+  };
+  /* when one finishes, sometimes another reacts, so they seem to notice each other */
+  World.prototype.after = function(b){
+    var g;
+    if(b.name === "guitar" && b.lastAct === "walk" && Math.random() < 0.55){ b.begin("play"); this.join("dancer", b); return; }
+    if(b.name === "guitar" && b.lastAct === "play" && Math.random() < 0.4){ b.begin("bow"); var s = this.get("stout"); if(s && !s.away && !s.leaving && s.act !== "walk") s.begin("cheers"); return; }
+    if(b.name === "skater" && b.lastAct === "ride" && Math.random() < 0.45){ b.exit(); return; }
+    if(b.name === "skater" && Math.random() < 0.3){ var c = this.get("cowboy"); if(c && !c.away && !c.leaving && c.act !== "walk") c.begin("tip"); }
+    if(b.name === "dancer" && Math.random() < 0.25){ g = this.get("guitar"); if(g && !g.away && g.act !== "walk"){ b.begin("walk", { to: g.x + (g.x > this.W / 2 ? -1 : 1) * g.wd * 1.1 }); b.joinThen = "dance"; return; } }
+  };
+  World.prototype.join = function(name, near){
+    var d = this.get(name); if(!d || d.away || d.leaving || d.g || d.act === "walk" || d.act === "ride") return;
+    var side = near.x > this.W / 2 ? -1 : 1;
+    d.begin("walk", { to: near.x + side * near.wd * 1.15 });
+    d.joinThen = "dance";
+  };
+  /* the next gag: a shuffled deck, so every gag comes round before any repeats */
+  World.prototype.runGag = function(){
+    if(!this.deck.length){
+      for(var k in GAGS) if(GAGS.hasOwnProperty(k)){
+        var b = this.get(GAGS[k].who), ok = !!b;
+        if(ok) for(var i = 0; i < GAGS[k].steps.length; i++){ var f = GAGS[k].steps[i].f; if(typeof f === "string" && !has(b.name, f)) ok = false; }
+        if(ok) this.deck.push(k);
+      }
+      for(var j = this.deck.length - 1; j > 0; j--){ var r = Math.floor(Math.random() * (j + 1)), t = this.deck[j]; this.deck[j] = this.deck[r]; this.deck[r] = t; }
+      if(!this.deck.length) return;
+    }
+    for(var tries = 0; tries < this.deck.length; tries++){
+      var name = this.deck.shift(), G = GAGS[name], who = this.get(G.who);
+      if(who && !who.g && !who.leaving && (!who.away || G.enters) && !(who.a && who.a.travel && !who.away)){
+        if(who.away){ if(this.visible() >= 4){ this.deck.push(name); continue; } who.enter(name); }
+        else if(G.enters){ this.deck.push(name); continue; } else who.gag(name);
+        return;
+      }
+      this.deck.push(name);
+    }
+    this.gagT = 6;                         /* nobody free for a gag: try again shortly */
+  };
+  /* everyone nearby (on either stage) reacts to a gag */
+  World.prototype.react = function(map, src){
+    for(var w = 0; w < worlds.length; w++) for(var n in map) if(map.hasOwnProperty(n)){
+      var b = worlds[w].get(n);
+      if(b && b !== src && !b.g && !b.away && !b.leaving && b.act !== "ride"){
+        if(map[n] !== "walk") b.begin(map[n]);
+        if(b.rep[map[n]] && worlds[w] === this) b.dir = src.x > b.x ? 1 : -1;
       }
     }
   };
+  World.prototype.get = function(n){ for(var i = 0; i < this.buddies.length; i++) if(this.buddies[i].name === n) return this.buddies[i]; return null; };
 
-  /* ---------------------------------------------------------------- loop --- */
-  var world = null, raf = null, last = 0, acc = 0, colorsNow = null;
-  var reqFrame = window.requestAnimationFrame || window.webkitRequestAnimationFrame ||
-                 function(f){ return setTimeout(function(){ f(Date.now()); }, 33); };
+  /* speech bubbles + effects are plain DOM moved with transforms */
+  World.prototype.say = function(b, text){
+    var d = document.createElement("div"); d.className = "bb2-say"; d.textContent = text;
+    this.stage.appendChild(d);
+    this.parts.push({ el: d, t: 0, life: 2.6, follow: b, kind: "say" });
+  };
+  World.prototype.fx = function(kind, b){
+    var d = document.createElement("div"), H = b.h, p = { el: d, t: 0, kind: kind };
+    if(kind === "notes"){ d.className = "bb2-fx note"; d.textContent = pick(["♪", "♫", "♬"]);
+      p.x = b.x + b.dir * b.wd * rnd(0.1, 0.4); p.y = this.floor - H * rnd(0.75, 0.95); p.vx = rnd(-14, 14); p.vy = -H * 0.32; p.life = 2.2; }
+    else if(kind === "smoke"){ d.className = "bb2-fx smoke";
+      p.x = b.x + b.dir * b.wd * 0.3 + rnd(-8, 8); p.y = this.floor - H * 0.5; p.vx = rnd(-6, 12); p.vy = -H * 0.24; p.life = 2.4; p.grow = 2.6; }
+    else if(kind === "dust"){ d.className = "bb2-fx dust";
+      p.x = b.x - b.dir * b.wd * 0.3; p.y = this.floor - 4; p.vx = -b.dir * rnd(20, 50); p.vy = -rnd(6, 20); p.life = 0.8; p.grow = 1.8; }
+    else if(kind === "zzz"){ d.className = "bb2-fx zzz"; d.textContent = "z";
+      p.x = b.x + b.wd * 0.2; p.y = this.floor - H * 0.85; p.vx = 14; p.vy = -H * 0.18; p.life = 2.4; p.grow = 1.8; }
+    else if(kind === "flame"){
+      /* a fireball off the grill: a flash plus a column of flame blobs */
+      var gx = b.x + b.dir * b.wd * 0.3, gy = this.floor - H * 0.5;
+      var fl = document.createElement("div"); fl.className = "bb2-fx flash"; this.stage.appendChild(fl);
+      this.parts.push({ el: fl, t: 0, life: 0.9, x: gx, y: gy, vx: 0, vy: 0, grow: 3 });
+      for(var q = 0; q < 14; q++){
+        var e = document.createElement("div"); e.className = "bb2-fx flame"; this.stage.appendChild(e);
+        this.parts.push({ el: e, t: 0, life: rnd(0.7, 1.3), x: gx + rnd(-18, 18), y: gy, vx: rnd(-30, 30), vy: -H * rnd(0.9, 1.8), grow: rnd(1.6, 2.8) });
+      }
+      return;
+    }
+    else if(kind === "soot"){ for(var s2 = 0; s2 < 5; s2++){ var so = document.createElement("div"); so.className = "bb2-fx smoke soot"; this.stage.appendChild(so);
+        this.parts.push({ el: so, t: -s2 * 0.4, life: 2.6, x: b.x + rnd(-10, 10), y: this.floor - H * 1.0, vx: rnd(-8, 8), vy: -H * 0.2, grow: 2.2 }); } return; }
+    else if(kind === "thud"){ for(var s3 = 0; s3 < 8; s3++){ var du = document.createElement("div"); du.className = "bb2-fx dust"; this.stage.appendChild(du);
+        this.parts.push({ el: du, t: 0, life: 0.8, x: b.x + rnd(-b.wd * 0.4, b.wd * 0.4), y: this.floor - 6, vx: rnd(-70, 70), vy: -rnd(10, 40), grow: 2.2 }); } return; }
+    else if(kind === "stars"){
+      for(var s4 = 0; s4 < 3; s4++){ var st = document.createElement("div"); st.className = "bb2-fx star"; st.textContent = "\u2605"; this.stage.appendChild(st);
+        this.parts.push({ el: st, t: 0, life: 3.2, orbit: b, ph: s4 * 2.09, kind: "orbit" }); }
+      return;
+    }
+    else if(kind === "foam"){ if(b.frame !== "cheers") return; d.className = "bb2-fx foam";
+      p.x = b.x + b.dir * b.wd * 0.25; p.y = this.floor - b.y - H * 0.95; p.vx = rnd(-60, 60); p.vy = -rnd(60, 140); p.g = 320; p.life = 1.1; }
+    else return;
+    this.stage.appendChild(d); this.parts.push(p);
+  };
+  World.prototype.tickParts = function(dt){
+    for(var i = this.parts.length - 1; i >= 0; i--){
+      var p = this.parts[i]; p.t += dt;
+      var a = 1 - p.t / p.life;
+      if(a <= 0){ if(p.el.parentNode) p.el.parentNode.removeChild(p.el); this.parts.splice(i, 1); continue; }
+      if(p.kind === "say"){
+        var b = p.follow, pop = Math.min(1, p.t / 0.18);
+        p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + b.x.toFixed(1) + "px," + (this.floor - b.y - b.h * 1.0).toFixed(1) + "px,0) translate(-50%,-100%) scale(" + (0.6 + 0.4 * pop).toFixed(2) + ")";
+        p.el.style.opacity = Math.min(1, a * 5).toFixed(2);
+        continue;
+      }
+      if(p.kind === "orbit"){
+        var ob = p.orbit, ang = p.t * 4.2 + p.ph;
+        /* round the head: up top when standing, off to the side when lying down */
+        var hx = ob.x + Math.cos(ang) * ob.wd * 0.32, hy = this.floor - ob.y - ob.h * (ob.frame === "fall" || ob.frame === "crashed" ? 0.45 : 0.92) + Math.sin(ang) * ob.h * 0.06;
+        p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + hx.toFixed(1) + "px," + hy.toFixed(1) + "px,0) scale(" + (0.85 + 0.25 * Math.sin(ang)).toFixed(2) + ")";
+        p.el.style.opacity = Math.min(1, a * 3).toFixed(2);
+        continue;
+      }
+      if(p.g) p.vy += p.g * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      var sc = p.grow ? 1 + (p.grow - 1) * (p.t / p.life) : 1;
+      p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + (p.x + Math.sin(p.t * 3) * 6).toFixed(1) + "px," + p.y.toFixed(1) + "px,0) scale(" + sc.toFixed(2) + ")";
+      p.el.style.opacity = Math.min(1, a * 2).toFixed(2);
+    }
+  };
+  World.prototype.tick = function(dt){
+    var i;
+    for(i = 0; i < this.buddies.length; i++){
+      var b = this.buddies[i];
+      /* a dancer who walked over to the guitarist starts dancing on arrival */
+      if(b.away) continue;
+      if(b.joinThen && b.act === null){ var j = b.joinThen; b.joinThen = null; b.begin(j); var g = this.get("guitar"); if(g) b.dir = g.x > b.x ? 1 : -1; }
+      b.tick(dt);
+    }
+    this.direct(dt);
+    /* a gag every 40-70 seconds */
+    this.gagT -= dt;
+    if(this.gagT <= 0){ this.gagT = this.zone === "floor" ? rnd(40, 70) : rnd(70, 110); this.runGag(); }
+    /* every minute or so: a party moment, everyone does their liveliest bit at once */
+    this.party -= dt;
+    var hereNow = this.here();
+    if(this.party <= 0 && this.zone === "floor" && hereNow.length){
+      this.party = rnd(60, 100);
+      for(i = 0; i < hereNow.length; i++){
+        var c = hereNow[i], r = c.rep, best = r.dance ? "dance" : r.play ? "play" : r.lasso ? "lasso" : r.cheers ? "cheers" : r.grill ? "grill" : null;
+        if(best && !(c.a && c.a.travel) && !c.g) c.begin(best);
+      }
+      this.say(hereNow[0], pick(["Party time!", "Everybody dance!", "Last drinks? Never!"]));
+    }
+    this.tickParts(dt);
+  };
+
+  /* ------------------------------------------------------------ the loop --- */
+  var worlds = [], raf = null, last = 0, preloaded = false;
+  var reqFrame = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function(f){ return setTimeout(function(){ f(Date.now()); }, 16); };
   var cancelFrame = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || clearTimeout;
-
+  function preload(){
+    if(preloaded) return; preloaded = true;
+    for(var c in CAST) if(CAST.hasOwnProperty(c)) for(var f in CAST[c].frames) if(CAST[c].frames.hasOwnProperty(f)){ var im = new Image(); im.src = src(c, f); }
+  }
   function frame(now){
     raf = reqFrame(frame);
-    if(!world) return;
     if(!last) last = now;
-    var dt = (now - last) / 1000; last = now;
-    acc += dt;
-    if(acc < 0.03) return;                 /* ~30 fps is plenty, and kind to a Fire TV */
-    dt = Math.min(acc, 0.08); acc = 0;
-    if(document.hidden) return;
-    for(var i = 0; i < world.buddies.length; i++) world.buddies[i].tick(dt);
-    world.tickParts(dt);
+    var dt = Math.min(0.06, (now - last) / 1000); last = now;
+    if(document.hidden || dt <= 0) return;
+    for(var i = 0; i < worlds.length; i++) worlds[i].tick(dt);
   }
-
-  function onResize(){
-    if(!world) return;
-    var oldW = world.W;
-    world.measure();
-    for(var i = 0; i < world.buddies.length; i++) world.buddies[i].x = world.buddies[i].x / oldW * world.W;
-    world.setColors(colorsNow);
-  }
+  function onResize(){ for(var i = 0; i < worlds.length; i++) worlds[i].measure(); }
+  function find(stage){ for(var i = 0; i < worlds.length; i++) if(worlds[i].stage === stage) return worlds[i]; return null; }
 
   window.BeerBuddies = {
-    start: function(stage, colors){
-      colorsNow = colors;
-      if(world && world.stage === stage){ world.setColors(colors); return; }
-      this.stop();
-      world = new World(stage);
-      world.setColors(colors);
-      last = 0; raf = reqFrame(frame);
-      window.addEventListener("resize", onResize);
+    start: function(stage, colors, opts){
+      if(!stage || find(stage)) return;
+      preload();
+      var W = new World(stage, opts); worlds.push(W); W.cast();
+      if(!raf){ last = 0; raf = reqFrame(frame); window.addEventListener("resize", onResize); }
     },
-    setColors: function(colors){ colorsNow = colors; if(world) world.setColors(colors); },
     stop: function(){
-      if(raf) cancelFrame(raf); raf = null;
-      window.removeEventListener("resize", onResize);
-      if(world && world.svg.parentNode) world.svg.parentNode.removeChild(world.svg);
-      world = null;
+      if(raf) cancelFrame(raf); raf = null; window.removeEventListener("resize", onResize);
+      for(var i = 0; i < worlds.length; i++){ var s = worlds[i].stage; while(s.firstChild) s.removeChild(s.firstChild); }
+      worlds = [];
     },
-    running: function(){ return !!world; },
-    /* for testing: make buddy i do something now */
-    force: function(i, name){ if(world && world.buddies[i] && ACTS[name]){ var b = world.buddies[i]; if(name === "cheers" && world.buddies[i + 1]) world.pair(b, world.buddies[i + 1]); else b.begin(name); } }
+    running: function(){ return worlds.length > 0; },
+    /* for testing: drive time by hand (recording) and force an act */
+    manual: function(on){ if(on && raf){ cancelFrame(raf); raf = null; } },
+    step: function(dt){ for(var i = 0; i < worlds.length; i++) worlds[i].tick(dt); },
+    force: function(name, act){ for(var i = 0; i < worlds.length; i++){ var b = worlds[i].get(name); if(b){ if(GAGS[act]){ if(b.away) b.enter(act); else b.gag(act); } else { if(b.away) b.enter(); b.begin(act); } } } }
   };
 })();

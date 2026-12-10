@@ -551,86 +551,192 @@
   }
   #fshint.gone{opacity:0;pointer-events:none}
 
+
   /* ================= TV style: NEW (Jesse 12-10) =================
-     Same markup as Classic, re-skinned: flat near-black, one sans family, beer colour
-     as a ring round the tap number, no glasses (unless artwork is on), and a floor
-     strip along the bottom where the Beer Buddies (characters.js) live.
-     Fire TV safe: no inset:, clamp(), aspect-ratio. */
-  #buddies{display:none}
-  body.style-new{--cream:#f5f5f7;--muted:#9b9ba7;--dim:#6f6f7b;--gold:#ffb547;--line:rgba(255,255,255,.07)}
-  body.style-new:not(.bg-photo){
-    background:
-      radial-gradient(110% 70% at 50% -18%, #23242c 0%, rgba(35,36,44,0) 62%),
-      radial-gradient(60% 40% at 50% 112%, rgba(255,181,71,.10) 0%, rgba(255,181,71,0) 70%),
-      #0c0d11;
-  }
-  body.style-new .screen{padding-bottom:0}
-  body.style-new header{padding-bottom:calc(1.2 * var(--u))}
-  body.style-new header::after{display:none}
-  body.style-new h1{font-family:var(--sans);font-weight:600;letter-spacing:-.02em;font-size:calc(4.6 * var(--u))}
-  body.style-new .tagline{font-family:var(--sans);font-weight:400;letter-spacing:.01em;text-transform:none;
-    color:var(--muted);font-size:calc(2.1 * var(--u));margin-top:calc(.5 * var(--u))}
-  body.style-new .ontap{display:inline-block;font-family:var(--sans);font-weight:600;font-size:calc(1.6 * var(--u));
-    letter-spacing:.16em;text-indent:0;color:#16120a;background:var(--gold);
-    padding:calc(.75 * var(--u)) calc(1.5 * var(--u));border-radius:99px}
-  body.style-new .clock{font-family:var(--sans);font-weight:400;font-size:calc(3.3 * var(--u));color:var(--cream);
-    letter-spacing:-.01em;margin-top:calc(.9 * var(--u));font-variant-numeric:tabular-nums}
-  body.style-new main{padding-top:calc(1.4 * var(--u))}
-  body.style-new .page{top:calc(1.4 * var(--u));gap:calc(1.3 * var(--u)) calc(1.6 * var(--uw))}
+     An animated bar scene: painted backdrop, string lights that dim and flicker, a
+     steel tap tower with the logo pulsing, glowing wooden beer cards, and the Beer
+     Buddies (characters.js) on the top beam and along the bar. Classic never shows any
+     of it: every new element is display:none unless body.style-new.
+     Fire TV safe: no inset:, clamp(), aspect-ratio, masks; animations are opacity and
+     transform only, so they stay on the compositor and run smoothly. */
+  #nbscene,#nbtitle,#nbsub,#buddies{display:none}
+  @font-face{font-family:'Permanent Marker';font-style:normal;font-weight:400;font-display:swap;
+    src:url(fonts/PermanentMarker-400.woff2) format('woff2')}
+  body.style-new{--cream:#fff7e8;--gold:#ffc63a;--muted:#e9cf98}
+  body.style-new .screen{position:relative;padding:0;overflow:hidden;background:#140b05}
+  body.style-new #nbscene{display:block;position:absolute;left:0;top:0;right:0;bottom:0;z-index:0;pointer-events:none}
+  body.style-new header,body.style-new #happybar,body.style-new main,body.style-new #buddies{position:relative;z-index:2}
+  .nb-bg{position:absolute;left:0;top:0;width:100%;height:100%;background-size:cover;background-position:center}
+  .nb-vignette{position:absolute;left:0;top:0;width:100%;height:100%;
+    background:radial-gradient(120% 90% at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%)}
+
+  /* string lights */
+  .nb-lights{position:absolute;left:0;top:0;width:100%;height:calc(20 * var(--u));z-index:2}
+  .nb-lights svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+  .nb-bulb{position:absolute;width:calc(4.6 * var(--u));height:calc(9.2 * var(--u));margin-left:calc(-2.3 * var(--u))}
+  .nb-bulb img{position:absolute;left:0;top:0;width:100%;height:100%}
+  .nb-bulb .halo{position:absolute;left:50%;top:62%;width:calc(16 * var(--u));height:calc(16 * var(--u));
+    margin:calc(-8 * var(--u)) 0 0 calc(-8 * var(--u));border-radius:50%;
+    background:radial-gradient(circle, rgba(255,196,92,.55) 0%, rgba(255,160,50,.18) 35%, rgba(255,140,40,0) 70%)}
+  .nb-bulb .lit{position:absolute;left:0;top:0;width:100%;height:100%}
+  .nb-bulb.f1 .halo,.nb-bulb.f1 .lit{-webkit-animation:nbBreath 5.2s ease-in-out infinite;animation:nbBreath 5.2s ease-in-out infinite}
+  .nb-bulb.f2 .halo,.nb-bulb.f2 .lit{-webkit-animation:nbFlicker 7.3s linear infinite;animation:nbFlicker 7.3s linear infinite}
+  .nb-bulb.f3 .halo,.nb-bulb.f3 .lit{-webkit-animation:nbBreath 6.6s ease-in-out infinite;animation:nbBreath 6.6s ease-in-out infinite}
+  .nb-bulb.f4 .halo,.nb-bulb.f4 .lit{-webkit-animation:nbFlicker2 9.1s linear infinite;animation:nbFlicker2 9.1s linear infinite}
+  @-webkit-keyframes nbBreath{0%,100%{opacity:1}50%{opacity:.62}}
+  @keyframes nbBreath{0%,100%{opacity:1}50%{opacity:.62}}
+  @-webkit-keyframes nbFlicker{0%,61%,64%,66%,100%{opacity:1}62%{opacity:.25}63%{opacity:.85}65%{opacity:.35}80%{opacity:.8}}
+  @keyframes nbFlicker{0%,61%,64%,66%,100%{opacity:1}62%{opacity:.25}63%{opacity:.85}65%{opacity:.35}80%{opacity:.8}}
+  @-webkit-keyframes nbFlicker2{0%,30%,100%{opacity:.95}33%{opacity:.4}34%{opacity:.9}36%{opacity:.5}38%{opacity:1}70%{opacity:.7}}
+  @keyframes nbFlicker2{0%,30%,100%{opacity:.95}33%{opacity:.4}34%{opacity:.9}36%{opacity:.5}38%{opacity:1}70%{opacity:.7}}
+
+  /* hop vines that sway */
+  .nb-hop{position:absolute;-webkit-transform-origin:50% 0;transform-origin:50% 0}
+  .nb-hop img{display:block;width:100%;height:auto}
+  .nb-hop.l{left:calc(-1 * var(--uw));top:calc(-1 * var(--u));width:calc(15 * var(--uw));
+    -webkit-animation:nbSway 7s ease-in-out infinite;animation:nbSway 7s ease-in-out infinite}
+  .nb-hop.r{right:calc(-1 * var(--uw));top:calc(-1 * var(--u));width:calc(15 * var(--uw));
+    -webkit-animation:nbSway 8.5s ease-in-out -2s infinite;animation:nbSway 8.5s ease-in-out -2s infinite}
+  .nb-hop.r img{-webkit-transform:scaleX(-1);transform:scaleX(-1)}
+  @-webkit-keyframes nbSway{0%,100%{-webkit-transform:rotate(-2.5deg)}50%{-webkit-transform:rotate(2.5deg)}}
+  @keyframes nbSway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+
+  /* the tap tower and its logo */
+  .nb-tower{position:absolute;left:50%;top:calc(25 * var(--u));width:calc(15 * var(--uw));height:calc(64 * var(--u));
+    margin-left:calc(-7.5 * var(--uw))}
+  .nb-tower > img{position:absolute;left:0;top:0;width:100%;height:100%}
+  .nb-logo{position:absolute;left:50%;top:40%;width:calc(7.4 * var(--uw));height:calc(7.4 * var(--uw));
+    margin:calc(-3.7 * var(--uw)) 0 0 calc(-3.7 * var(--uw));border-radius:50%;overflow:hidden;
+    background:radial-gradient(circle at 50% 40%,#3a2414,#120904 75%);
+    box-shadow:0 0 0 calc(.35 * var(--uw)) #c9962e,0 0 0 calc(.6 * var(--uw)) #4a2e12,0 calc(.6 * var(--u)) calc(2 * var(--u)) rgba(0,0,0,.6)}
+  .nb-logo img{padding:8%}
+  .nb-logo img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain}
+  .nb-logo .glow{opacity:0;-webkit-animation:nbPulse 6s ease-in-out infinite;animation:nbPulse 6s ease-in-out infinite}
+  .nb-logo .sheen{position:absolute;left:-60%;top:-20%;width:45%;height:140%;
+    background:linear-gradient(90deg,rgba(255,236,170,0),rgba(255,236,170,.55),rgba(255,236,170,0));
+    -webkit-transform:rotate(18deg) translateX(-200%);transform:rotate(18deg) translateX(-200%);
+    -webkit-animation:nbSheen 6s ease-in-out infinite;animation:nbSheen 6s ease-in-out infinite}
+  .nb-logo-halo{position:absolute;left:50%;top:40%;width:calc(16 * var(--uw));height:calc(16 * var(--uw));
+    margin:calc(-8 * var(--uw)) 0 0 calc(-8 * var(--uw));border-radius:50%;
+    background:radial-gradient(circle, rgba(255,190,70,.6) 0%, rgba(255,150,30,.18) 40%, rgba(255,150,30,0) 68%);
+    opacity:.15;-webkit-animation:nbHalo 6s ease-in-out infinite;animation:nbHalo 6s ease-in-out infinite}
+  @-webkit-keyframes nbPulse{0%,55%,100%{opacity:0}70%{opacity:1}82%{opacity:.6}}
+  @keyframes nbPulse{0%,55%,100%{opacity:0}70%{opacity:1}82%{opacity:.6}}
+  @-webkit-keyframes nbHalo{0%,55%,100%{opacity:.15}70%{opacity:1}85%{opacity:.35}}
+  @keyframes nbHalo{0%,55%,100%{opacity:.15}70%{opacity:1}85%{opacity:.35}}
+  @-webkit-keyframes nbSheen{0%,55%{-webkit-transform:rotate(18deg) translateX(-200%)}80%,100%{-webkit-transform:rotate(18deg) translateX(420%)}}
+  @keyframes nbSheen{0%,55%{transform:rotate(18deg) translateX(-200%)}80%,100%{transform:rotate(18deg) translateX(420%)}}
+
+  /* title on the sign */
+  body.style-new header{display:block;height:calc(25 * var(--u));padding:0;text-align:center}
+  body.style-new header::after,body.style-new header .brand,body.style-new header .ontap{display:none}
+  body.style-new #nbtitle{display:block;position:absolute;left:0;right:0;top:calc(5 * var(--u));
+    font-family:'Permanent Marker','Barlow Condensed',Arial,sans-serif;font-size:calc(8.4 * var(--u));line-height:1;
+    color:#fff;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;
+    text-shadow:0 calc(.5 * var(--u)) 0 #2a1406,0 0 calc(1.2 * var(--u)) rgba(0,0,0,.65),0 0 calc(4 * var(--u)) rgba(255,170,40,.35)}
+  body.style-new #nbtitle .sw{display:block;margin:calc(.6 * var(--u)) auto 0;width:42%;height:calc(1 * var(--u));border-radius:99px;
+    background:linear-gradient(90deg,rgba(255,198,58,0),#ffc63a 15%,#ffb21e 85%,rgba(255,178,30,0))}
+  body.style-new #nbsub{display:block;position:absolute;left:0;right:0;top:calc(16.6 * var(--u));
+    font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;font-size:calc(2.6 * var(--u));letter-spacing:.32em;
+    text-indent:.32em;color:#fff3d6;text-transform:uppercase;text-shadow:0 2px 6px rgba(0,0,0,.8)}
+  body.style-new header .right{position:absolute;right:calc(2.2 * var(--uw));top:calc(2 * var(--u))}
+  body.style-new .clock{font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;font-size:calc(2.6 * var(--u));
+    color:#fff3d6;letter-spacing:.1em;text-shadow:0 2px 6px rgba(0,0,0,.8);margin:0}
+
+  /* the beer cards: two columns either side of the tower */
+  body.style-new #happybar{margin:0 calc(4 * var(--uw)) calc(1 * var(--u));border-radius:99px;font-size:calc(2.4 * var(--u))}
+  body.style-new main{padding:0 calc(3 * var(--uw));margin-top:calc(1 * var(--u))}
+  body.style-new .page{top:0;left:calc(3 * var(--uw));right:calc(3 * var(--uw));
+    column-gap:calc(17 * var(--uw)) !important;row-gap:calc(1.8 * var(--u)) !important}
   body.style-new .tap,body.style-new.bg-photo .tap{
-    background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);border-radius:calc(2.2 * var(--u));
-    padding:calc((1.6 * var(--u)) * var(--s)) calc((2.2 * var(--u)) * var(--s));
-    gap:calc((2 * var(--u)) * var(--s))}
-  body.style-new.bg-photo .tap{background:rgba(12,13,17,.82)}
+    border:2px solid var(--glow,#ffb547);border-radius:calc(2 * var(--u));
+    background:linear-gradient(90deg,rgba(0,0,0,.25),rgba(0,0,0,.05) 40%,rgba(0,0,0,.35)),var(--wood,#3a2414);
+    background-size:cover;
+    box-shadow:0 0 calc(1.6 * var(--u)) var(--glow,#ffb547),inset 0 0 calc(3 * var(--u)) var(--glowsoft,rgba(255,181,71,.35));
+    padding:calc((1 * var(--u)) * var(--s)) calc((1.6 * var(--u)) * var(--s));gap:calc((1.3 * var(--u)) * var(--s))}
   body.style-new .tap::before{display:none}
-  body.style-new .tap.out{opacity:.38}
-  body.style-new .numbadge{
-    width:calc((6.2 * var(--u)) * var(--s));height:calc((6.2 * var(--u)) * var(--s));
-    border:calc((.55 * var(--u)) * var(--s)) solid var(--beer,#e3ad42);background:rgba(255,255,255,.06);
-    box-shadow:0 0 0 1px rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.12);
-    font-family:var(--sans);font-weight:600;color:var(--cream);font-size:calc((2.7 * var(--u)) * var(--s));
-    letter-spacing:0;font-variant-numeric:tabular-nums}
+  body.style-new .tap.out{opacity:.45}
+  body.style-new .numbadge{border:0;border-right:2px solid rgba(255,230,180,.35);border-radius:0;width:auto;height:auto;
+    padding-right:calc((1.3 * var(--u)) * var(--s));flex-direction:column;
+    font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;color:#fff3d6;
+    font-size:calc((4.4 * var(--u)) * var(--s));line-height:.95;text-shadow:0 2px 4px rgba(0,0,0,.7)}
+  body.style-new .numbadge:before{content:"TAP";display:block;font-size:.42em;letter-spacing:.08em;margin-bottom:.1em}
   body.style-new .glass{display:none}
   body.style-new .glass.hasart{display:block}
-  body.style-new .ico{display:none}
-  body.style-new .name{font-family:var(--sans);font-weight:600;letter-spacing:-.015em;
-    font-size:calc((3.5 * var(--u)) * var(--s));line-height:1.06}
-  body.style-new .style{font-family:var(--sans);font-weight:400;letter-spacing:0;text-transform:none;
-    color:var(--muted);font-size:calc((2.2 * var(--u)) * var(--s))}
-  body.style-new .notes{color:var(--dim)}
-  body.style-new .guest{font-family:var(--sans);font-weight:600;letter-spacing:.06em;color:#16120a;background:var(--gold);
-    border:0;border-radius:99px;padding:calc(.35 * var(--u)) calc(1 * var(--u))}
-  body.style-new .stat .v{font-weight:600;font-size:calc((3.6 * var(--u)) * var(--s));letter-spacing:-.02em}
-  body.style-new .stat .k{font-family:var(--sans);font-weight:400;letter-spacing:.12em;color:var(--dim);
-    font-size:calc((1.35 * var(--u)) * var(--s))}
-  body.style-new .badge{font-family:var(--sans);font-weight:600;letter-spacing:.06em;border:0;border-radius:99px;
-    padding:calc(.65 * var(--u)) calc(1.3 * var(--u));background:rgba(255,255,255,.08)}
-  body.style-new .badge.low{color:#ffb547;background:rgba(255,181,71,.14)}
-  body.style-new .badge.coming{color:#6fd3a8;background:rgba(111,211,168,.13)}
-  body.style-new .badge.kicked{color:#9b9ba7}
-  body.style-new .price b{color:var(--cream)}
-  body.style-new .price i{font-family:var(--sans);font-weight:400;letter-spacing:.06em;color:var(--muted)}
-  body.style-new .pagehead{background:rgba(255,181,71,.12);color:var(--gold);font-family:var(--sans);font-weight:600;
-    letter-spacing:.2em;border-radius:99px;font-size:calc(2.6 * var(--u))}
-  body.style-new #happybar{font-family:var(--sans);border-radius:99px;letter-spacing:.16em;font-size:calc(2.5 * var(--u))}
-  body.style-new .xrow .xname{font-family:var(--sans);font-weight:600}
-  body.style-new .xrow .xp{color:var(--cream)}
-  body.style-new footer{border-top:0;margin-top:calc(.6 * var(--u));padding-top:0;font-family:var(--sans);
-    font-weight:400;letter-spacing:.04em;text-transform:none;color:var(--dim);font-size:calc(1.6 * var(--u))}
-  body.style-new .dot{background:rgba(255,255,255,.16)}
-  body.style-new .dot.on{background:var(--gold);width:calc(2.6 * var(--u));border-radius:99px}
-  body.style-new .msg{font-family:var(--sans)}
-  body.style-new #buddies{display:block;flex:0 0 auto;position:relative;height:calc(21 * var(--u));
-    margin:0 calc(-1.45 * var(--pad));overflow:visible}
-  body.style-new #buddies .bb-svg{position:absolute;left:0;top:0;display:block}
-  /* a soft floor line for them to stand on */
-  body.style-new #buddies:before{content:"";position:absolute;left:0;right:0;bottom:calc(.6 * var(--u));height:1px;
-    background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.10) 20%,rgba(255,255,255,.10) 80%,rgba(255,255,255,0))}
+  body.style-new .ico{display:block;color:var(--gold);width:calc((5.2 * var(--u)) * var(--s));height:calc((5.2 * var(--u)) * var(--s));
+    -webkit-filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+  body.style-new .name{font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;text-transform:uppercase;
+    letter-spacing:.01em;color:#fff7e8;font-size:calc((3.6 * var(--u)) * var(--s));line-height:1;
+    text-shadow:0 2px 4px rgba(0,0,0,.75)}
+  body.style-new .style{font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;letter-spacing:.06em;
+    color:var(--gold);font-size:calc((2.2 * var(--u)) * var(--s));text-shadow:0 2px 4px rgba(0,0,0,.7)}
+  body.style-new .notes{display:none}
+  .nbico{display:none}
+  body.style-new .nbico{display:block;flex:0 0 auto;width:auto;height:calc((5.4 * var(--u)) * var(--s));
+    -webkit-filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+  body.style-new .guest{color:#1a1208;background:var(--gold);border:0;border-radius:99px}
+  body.style-new .stats{border-left:2px solid rgba(255,230,180,.35);padding-left:calc((1.3 * var(--u)) * var(--s))}
+  body.style-new .stat + .stat{display:none}
+  body.style-new .stat .v{font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;color:#fff7e8;
+    font-size:calc((3.9 * var(--u)) * var(--s));text-shadow:0 2px 4px rgba(0,0,0,.7)}
+  body.style-new .stat .k{font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;color:#fff3d6;letter-spacing:.08em;
+    font-size:calc((1.9 * var(--u)) * var(--s))}
+  body.style-new .badge{font-family:'Barlow Condensed',Arial,sans-serif;border:0;border-radius:99px;background:rgba(0,0,0,.45)}
+  body.style-new .price b{color:#fff7e8}
+  body.style-new .pagehead{background:rgba(20,10,4,.75);color:var(--gold);border:2px solid var(--gold);border-radius:99px;
+    font-family:'Barlow Condensed',Arial,sans-serif;font-size:calc(3 * var(--u));box-shadow:0 0 calc(1.4 * var(--u)) rgba(255,198,58,.6)}
+  body.style-new .xrow{border-bottom-color:rgba(255,230,180,.18)}
+  body.style-new .xrow .xname{font-family:'Barlow Condensed',Arial,sans-serif;text-transform:uppercase}
+  body.style-new .msg{color:#fff3d6}
+
+  /* footer gives way to the bar; the page dots float just above it */
+  body.style-new footer{position:absolute;left:0;right:0;bottom:calc(1.6 * var(--u));border:0;margin:0;padding:0;justify-content:center;z-index:3}
+  body.style-new #foot-left{display:none}
+  body.style-new .dot{background:rgba(255,240,210,.3)}
+  body.style-new .dot.on{background:var(--gold)}
+
+  /* where the Beer Buddies live: along the bar at the bottom, and up on the beam */
+  body.style-new #buddies{display:block;flex:0 0 auto;position:relative;height:calc(27 * var(--u));overflow:visible}
+  /* painted characters (characters.js): two stacked frames that cross-fade, moved by transforms */
+  .bb2{position:absolute;left:0;top:0;will-change:transform}
+  .bb2-in{position:absolute;left:0;top:0;-webkit-transform-origin:50% 100%;transform-origin:50% 100%}
+  .bb2-in img{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}
+  .bb2-sh{position:absolute;left:0;top:calc(-.8 * var(--u));height:calc(1.6 * var(--u));border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(0,0,0,.5) 0%, rgba(0,0,0,0) 70%)}
+  .bb2-say{position:absolute;left:0;top:0;z-index:6;white-space:nowrap;background:#fffaf0;color:#2a1608;
+    font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;font-size:calc(2.5 * var(--u));line-height:1.1;
+    padding:calc(.5 * var(--u)) calc(1.1 * var(--u));border-radius:calc(1.6 * var(--u));border:3px solid #2a1608;
+    box-shadow:0 calc(.5 * var(--u)) calc(1.2 * var(--u)) rgba(0,0,0,.45);-webkit-transform-origin:50% 100%;transform-origin:50% 100%}
+  .bb2-say:after{content:"";position:absolute;left:50%;bottom:calc(-1.2 * var(--u));margin-left:calc(-.7 * var(--u));
+    border-left:calc(.7 * var(--u)) solid transparent;border-right:calc(.7 * var(--u)) solid transparent;border-top:calc(1.2 * var(--u)) solid #2a1608}
+  .bb2-fx{position:absolute;left:0;top:0;z-index:5;pointer-events:none}
+  .bb2-ladder{display:none;position:absolute;left:0;top:0;-webkit-transform-origin:50% 100%;transform-origin:50% 100%;z-index:0}
+  .bb2-ladder img{display:block;width:100%;height:100%}
+  .bb2-ladder.drawn{border-left:calc(.6 * var(--u)) solid #8a5426;border-right:calc(.6 * var(--u)) solid #8a5426;
+    background:repeating-linear-gradient(180deg,transparent 0,transparent calc(3.2 * var(--u)),#a8683a calc(3.2 * var(--u)),#a8683a calc(4 * var(--u)));
+    box-shadow:0 0 0 2px #3a2010}
+  .bb2-fx.note{font-size:calc(4 * var(--u));color:#ffd166;text-shadow:0 2px 4px rgba(0,0,0,.7);margin:calc(-2 * var(--u)) 0 0 calc(-1 * var(--u))}
+  .bb2-fx.zzz{font-family:'Permanent Marker',Arial,sans-serif;font-size:calc(3.4 * var(--u));color:#e6ecff;text-shadow:0 2px 4px rgba(0,0,0,.7)}
+  .bb2-fx.star{font-size:calc(3.2 * var(--u));color:#ffe066;text-shadow:0 0 calc(1 * var(--u)) rgba(255,220,80,.9),0 2px 3px rgba(0,0,0,.6);
+    margin:calc(-1.6 * var(--u)) 0 0 calc(-1.6 * var(--u))}
+  .bb2-fx.smoke{width:calc(4 * var(--u));height:calc(4 * var(--u));margin:calc(-2 * var(--u)) 0 0 calc(-2 * var(--u));border-radius:50%;
+    background:radial-gradient(circle, rgba(225,225,225,.55) 0%, rgba(210,210,210,.25) 45%, rgba(200,200,200,0) 70%)}
+  .bb2-fx.smoke.soot{background:radial-gradient(circle, rgba(60,55,50,.7) 0%, rgba(60,55,50,.3) 45%, rgba(60,55,50,0) 70%)}
+  .bb2-fx.dust{width:calc(2.6 * var(--u));height:calc(2.6 * var(--u));margin:calc(-1.3 * var(--u)) 0 0 calc(-1.3 * var(--u));border-radius:50%;
+    background:radial-gradient(circle, rgba(222,196,150,.7) 0%, rgba(222,196,150,0) 70%)}
+  .bb2-fx.foam{width:calc(1.4 * var(--u));height:calc(1.4 * var(--u));border-radius:50%;background:#fffaf0;box-shadow:0 0 0 2px rgba(60,35,10,.5)}
+  .bb2-fx.flame{width:calc(5 * var(--u));height:calc(6 * var(--u));margin:calc(-3 * var(--u)) 0 0 calc(-2.5 * var(--u));border-radius:50% 50% 45% 45%;
+    background:radial-gradient(ellipse at 50% 65%, rgba(255,250,200,1) 0%, rgba(255,200,40,.95) 25%, rgba(255,110,20,.85) 50%, rgba(220,40,10,0) 72%)}
+  .bb2-fx.flash{width:calc(22 * var(--u));height:calc(22 * var(--u));margin:calc(-11 * var(--u)) 0 0 calc(-11 * var(--u));border-radius:50%;
+    background:radial-gradient(circle, rgba(255,220,120,.85) 0%, rgba(255,140,40,.35) 35%, rgba(255,120,30,0) 68%)}
+  .nb-ledge{position:absolute;left:0;right:0;top:calc(4 * var(--u));height:calc(16 * var(--u));z-index:4}
 </style>
 </head>
 <body>
 <div class="screen">
+  <div id="nbscene" aria-hidden="true"></div>
   <header>
+    <div id="nbtitle"></div><div id="nbsub"></div>
     <div class="brand">
       <div class="mark" id="mark">🍺</div>
       <div class="names">
@@ -695,7 +801,8 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="characters.js?v=1"></script>
+<script src="buddies/chars/cast.js?v=4"></script>
+<script src="characters.js?v=4"></script>
 <script>
 (function(){
   "use strict";
@@ -823,7 +930,7 @@
 
     return '' +
       '<div class="tap' + (kicked ? " out" : "") + (priceRow ? " priced" : "") +
-           '" style="--beer:' + esc(color) + '">' +
+           '" style="--beer:' + esc(color) + glowVars(color) + '">' +
         '<div class="numbadge">' + esc(t.num != null ? t.num : "") + '</div>' +
         '<div class="glass shaped' + (art ? " hasart" : "") + '">' +
           (window.glassSVG ? window.glassSVG(window.glassFor ? window.glassFor(t) : t.icon, shown, color, (t.num != null ? t.num : "x")) : "") +
@@ -836,6 +943,7 @@
         '<div class="body">' +
           '<div class="namerow">' +
             (window.beerIconSVG ? window.beerIconSVG(t.icon, "ico") : "") +
+            (data.tvStyle === "new" && !t.icon ? '<img class="nbico" alt="" src="buddies/hopcone.webp">' : '') +
             '<div class="name">' + esc(t.name || "Untitled") + '</div>' +
             (t.guest ? '<div class="guest">Guest</div>' : '') +
           '</div>' +
@@ -845,6 +953,91 @@
         '</div>' +
         '<div class="stats">' + stats + '</div>' +
       '</div>';
+  }
+
+  /* New style: a bright, saturated version of the beer colour for the card's neon edge,
+     so a stout still glows. Classic ignores these variables. */
+  function glowVars(hex){
+    if(!data || data.tvStyle !== "new") return "";
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+    var r = 227, g = 173, b = 66;
+    if(m){ r = parseInt(m[1].substr(0,2),16); g = parseInt(m[1].substr(2,2),16); b = parseInt(m[1].substr(4,2),16); }
+    r /= 255; g /= 255; b /= 255;
+    var mx = Math.max(r,g,b), mn = Math.min(r,g,b), h = 0, l = (mx + mn) / 2, d = mx - mn, s2 = 0;
+    if(d){
+      s2 = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h *= 60;
+    } else h = 38;                         /* greys glow amber */
+    if(l < 0.25){ h = h || 30; }           /* near-black stouts glow a warm copper */
+    var S = Math.round(Math.max(s2, 0.78) * 100), L = Math.round(Math.min(0.62, Math.max(l, 0.52)) * 100), H = Math.round(h);
+    return ";--glow:hsl(" + H + "," + S + "%," + L + "%);--glowsoft:hsla(" + H + "," + S + "%," + L + "%,.35)";
+  }
+
+  /* ---------- New style: the bar scene (built once, only when New is chosen) ---------- */
+  var sceneBuilt = false, emblemFor = {};
+  function buildScene(){
+    var sc = el("nbscene"); if(!sc) return;
+    if(!sceneBuilt){
+      sceneBuilt = true;
+      var A = "buddies/";
+      var html = '<div class="nb-bg" style="background-image:url(' + A + 'scene-bg.jpg)"></div>' +
+                 '<div class="nb-vignette"></div>' +
+                 '<div class="nb-hop l"><img alt="" src="' + A + 'hop-vine.webp" onerror="this.parentNode.style.display=\'none\'"></div>' +
+                 '<div class="nb-hop r"><img alt="" src="' + A + 'hop-vine.webp" onerror="this.parentNode.style.display=\'none\'"></div>' +
+                 '<div class="nb-tower"><img alt="" src="' + A + 'tower.webp"><div class="nb-logo-halo"></div>' +
+                   '<div class="nb-logo" id="nblogo"></div></div>' +
+                 '<div class="nb-lights" id="nblights"></div>' +
+                 '<div class="nb-ledge" id="nbledge"></div>';
+      sc.innerHTML = html;
+      /* string lights: two swags across the top, bulbs hanging off them, each with its
+         own flicker so they never pulse in step */
+      var L = el("nblights"), svg = '<svg viewBox="0 0 100 20" preserveAspectRatio="none">', bulbs = "";
+      var swags = [[0, 37, 6.5], [63, 100, 6.5]];
+      var kinds = ["f1", "f2", "f3", "f1", "f4", "f3", "f2", "f1"], k = 0;
+      swags.forEach(function(sw){
+        svg += '<path d="M' + sw[0] + ',1.5 Q' + ((sw[0] + sw[1]) / 2) + ',' + (sw[2] * 2) + ' ' + sw[1] + ',1.5" fill="none" stroke="#1b120a" stroke-width=".35" vector-effect="non-scaling-stroke"/>';
+        for(var i = 1; i <= 4; i++){
+          var t = i / 5, x = sw[0] + (sw[1] - sw[0]) * t;
+          var y = (1 - t) * (1 - t) * 1.5 + 2 * (1 - t) * t * (sw[2] * 2) + t * t * 1.5;
+          bulbs += '<div class="nb-bulb ' + kinds[k++ % kinds.length] + '" style="left:' + x.toFixed(2) + '%;top:' + (y * 5 - 0.6).toFixed(2) + '%">' +
+                   '<div class="halo"></div><img alt="" src="' + A + 'bulb.webp"><img class="lit" alt="" src="' + A + 'bulb.webp" style="-webkit-filter:brightness(1.35);filter:brightness(1.35)"></div>';
+        }
+      });
+      L.innerHTML = svg + '</svg>' + bulbs;
+    }
+    /* the venue's logo on the tower, with a brighter copy that pulses and a sheen that runs across */
+    var lg = el("nblogo");
+    if(lg){
+      var src = data.logo || "favicon.svg";
+      if(data.logo && emblemFor[data.logo]) src = emblemFor[data.logo];
+      else if(data.logo && !emblemFor.hasOwnProperty(data.logo)){
+        /* a wide banner logo: use the square emblem at its left end on the round badge */
+        emblemFor[data.logo] = "";
+        var im = new Image();
+        im.onload = function(){
+          try {
+            if(im.naturalWidth > im.naturalHeight * 1.6){
+              var c = document.createElement("canvas"), side = im.naturalHeight;
+              c.width = c.height = side;
+              c.getContext("2d").drawImage(im, 0, 0, side, side, 0, 0, side, side);
+              emblemFor[data.logo] = c.toDataURL("image/png");
+              buildScene();
+            }
+          } catch(e){}
+        };
+        im.src = data.logo;
+      }
+      if(lg.getAttribute("data-src") !== src){
+        lg.setAttribute("data-src", src);
+        lg.innerHTML = '<img alt="" src="' + esc(src) + '"><img class="glow" alt="" src="' + esc(src) +
+          '" style="-webkit-filter:brightness(1.8) saturate(1.3);filter:brightness(1.8) saturate(1.3)"><div class="sheen"></div>';
+      }
+    }
+    /* title: the venue name without any "estd 2017" tail */
+    var name = String(data.brewery || "On Tap").replace(/\s+(est\.?|estd\.?|established)\s*\d{4}.*$/i, "").trim();
+    el("nbtitle").innerHTML = esc(name) + '<span class="sw"></span>';
+    el("nbsub").textContent = "On tap \u00b7 today\u2019s craft beers";
   }
 
   /* ---------- night dimming ---------- */
@@ -875,6 +1068,7 @@
     document.body.className = bodyClass;
     applyDim();
     applyBgPhoto(bg);
+    if(styleNew){ buildScene(); document.body.style.setProperty("--wood", "url(buddies/wood.jpg)"); }
 
     /* header logo */
     var mark = el("mark");
@@ -1040,8 +1234,10 @@
     (taps || []).forEach(function(t){
       if(t.status !== "coming" && t.status !== "kicked" && t.color) cols.push(t.color);
     });
-    var stage = el("buddies");
-    try { B.start(stage, cols); } catch(e){}
+    try {
+      B.start(el("buddies"), cols, { zone: "floor" });
+      if(el("nbledge")) B.start(el("nbledge"), cols.slice().reverse(), { zone: "ledge" });
+    } catch(e){}
   }
 
   /* ---------- make sure nothing is ever clipped ----------
@@ -1326,7 +1522,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261210-003733";
+  var BUILD = "20261210-081245";
 
   (function(){
     function check(){
