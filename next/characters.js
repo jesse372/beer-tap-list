@@ -271,7 +271,7 @@
   };
   /* cross-fade to a new painted frame: the hidden layer takes the new picture and
      fades up over the old one, then the old one drops away */
-  Buddy.prototype.show = function(f, instant){
+  Buddy.prototype.show = function(f, instant, cut){
     if(!has(this.name, f)) f = "base";
     if(f === this.frame) return;
     this.frame = f;
@@ -281,8 +281,12 @@
     next.style.zIndex = 2; cur.style.zIndex = 1;
     if(instant){ next.style.opacity = 1; cur.style.opacity = 0; }
     else {
-      /* blend inside the animation loop (not a browser transition), so it stays in step on any TV */
-      next.style.opacity = 0; this.xf = { next: next, cur: cur, t: 0, d: 0.22 };
+      /* blend inside the animation loop (not a browser transition), so it stays in step on any TV.
+         The blend always finishes before the next frame is due (fast acts used to be cut mid-fade,
+         which read as flicker); walk cycles get a very short blend instead of a hard cut. */
+      var fr = (this.a && this.a.fps) || 3, d = Math.min(0.26, 0.6 / fr);
+      if(cut) d = Math.min(0.07, 0.4 / fr);
+      next.style.opacity = 0; this.xf = { next: next, cur: cur, t: 0, d: d };
       this.popT = 0;                                  /* and give the new pose a soft settle */
     }
     this.top = 1 - this.top;
@@ -302,10 +306,13 @@
   };
 
   Buddy.prototype.choose = function(){
-    var rep = this.rep, names = [], total = 0, k, i, r, hist = this.hist || (this.hist = []);
+    var rep = this.rep, names = [], total = 0, k, i, r, hist = this.hist || (this.hist = []), seen = this.seen || (this.seen = {}), n = 0;
+    for(k in rep) if(rep.hasOwnProperty(k) && usable(this, k)) n++;
+    var keep = Math.max(3, Math.min(6, n - 2));         /* remember most of what it just did */
     for(k in rep) if(rep.hasOwnProperty(k) && usable(this, k)){
       if(hist.indexOf(k) !== -1 && k !== "walk") continue;
-      var wgt = rep[k].w;
+      /* flatter odds (the old favourites hogged the screen), boosted for acts not seen in a while */
+      var wgt = k === "walk" || k === "back" || k === "leave" ? rep[k].w : (1 + rep[k].w * 0.35) * (1 + Math.min(2, (this.t - (seen[k] != null ? seen[k] : -999)) / 60));
       if(k === "back") wgt += Math.min(6, Math.max(0, (this.awayFor || 0) - 20) / 10);     /* the longer he's away, the likelier he heads back */
       names.push(k); total += wgt; rep[k]._w = wgt;
     }
@@ -314,7 +321,7 @@
     r = Math.random() * total;
     for(i = 0; i < names.length; i++){ r -= rep[names[i]]._w; if(r <= 0) break; }
     var pickd = names[Math.min(i, names.length - 1)];
-    hist.push(pickd); if(hist.length > 3) hist.shift();
+    hist.push(pickd); while(hist.length > keep) hist.shift(); seen[pickd] = this.t;
     this.begin(pickd);
   };
 
@@ -328,6 +335,7 @@
   Buddy.prototype.nextStep = function(){
     this.si++; this.sT = 0; this.fT = 0; this.idx = 0; this.climbFrom = this.y;
     var st = this.g.steps[this.si]; if(!st) return false;
+    this.a.fps = st.fps || 2;
     if(st.fx) this.w.fx(st.fx, this);
     if(st.say) this.w.say(this, pick(st.say));
     this.show(typeof st.f === "string" ? st.f : st.f[0]);
@@ -348,6 +356,12 @@
     this.act = name; this.a = a; this.actT = 0; this.lastAct = name; this.idx = 0; this.fT = 0;
     this.fxT = 0.3; this.said = false;
     this.dur = a.dur ? rnd(a.dur[0], a.dur[1]) : 99;
+    this.stepLen = 0; if(!a.travel) this.spd = 0;
+    /* looping acts stop after about one and a half rounds, so nobody repeats the same moves for long */
+    if(a.dur && !a.once && !a.travel && !this.rep.fixed){
+      var cyc = (a.seq || a.shuffle || [0]).length / (a.fps || 3);
+      this.dur = Math.min(this.dur, Math.max(2.8, cyc * 1.6, a.dur[0] * 0.6));
+    }
     if(a.travel){
       var W = this.w.W, m = this.wd * 0.5 + 10;
       if(opts && opts.to != null) this.to = opts.off ? opts.to : clamp(opts.to, m, W - m);
@@ -396,16 +410,37 @@
     this.el.style.display = "none"; this.awayT = rnd(10, 45);
   };
 
+  /* turning round: the sprite squeezes through edge-on over ~0.2s (a cartoon turn) instead of
+     snapping to its mirror image */
+  Buddy.prototype.facing = function(dt){
+    var want = this.dir < 0 ? -1 : 1;
+    if(this.fc == null || this.rep.fixed) this.fc = want;
+    var s = dt * 10;
+    this.fc = this.fc < want ? Math.min(want, this.fc + s) : Math.max(want, this.fc - s);
+    var m = Math.abs(this.fc); m = m * m * (3 - 2 * m);
+    return (this.fc < 0 ? -1 : 1) * Math.max(0.05, m);
+  };
+  /* walking speed eases up from a standstill and slows into the stop */
+  Buddy.prototype.stride = function(vmax, dist, dt){
+    var acc = vmax / 0.4;
+    this.spd = Math.min(vmax, (this.spd || 0) + acc * dt);
+    return Math.max(vmax * 0.18, Math.min(this.spd, Math.sqrt(2 * acc * Math.abs(dist)))) * dt;
+  };
+  /* sway and bob amounts glide between acts instead of jumping */
+  Buddy.prototype.ease = function(key, want, dt){
+    var v = this[key]; if(v == null) v = want;
+    v += (want - v) * Math.min(1, dt * 3.5); this[key] = v; return v;
+  };
   Buddy.prototype.tickGag = function(dt){
     var st = this.g.steps[this.si], H = this.h, flip = this.dir < 0 ? -1 : 1;
     this.sT += dt; this.fT += dt;
-    if(typeof st.f !== "string" && st.fps && this.fT >= 1 / st.fps){ this.fT = 0; this.idx++; this.show(st.f[this.idx % st.f.length], st.cut); }
+    if(typeof st.f !== "string" && st.fps && this.fT >= 1 / st.fps){ this.fT = 0; this.idx++; this.show(st.f[this.idx % st.f.length], false, st.cut); }
     var u = Math.min(1, this.sT / st.t), arrived = false;
     if(st.walkTo){
       var W2 = this.w.W, tx = st.walkTo === "off" ? (this.x < W2 / 2 ? -this.wd * 0.8 : W2 + this.wd * 0.8) : this.gagSpot;
       if(st.walkTo === "off" && this.offTo == null) this.offTo = tx;
       if(st.walkTo === "off") tx = this.offTo;
-      var dd = tx - this.x, vv = 0.42 * H * dt;
+      var dd = tx - this.x, vv = st.walkTo === "off" ? 0.42 * H * dt : this.stride(0.42 * H, dd, dt);
       this.dir = dd >= 0 ? 1 : -1; flip = this.dir;
       if(Math.abs(dd) <= vv){ this.x = tx; arrived = true; } else this.x += this.dir * vv;
     }
@@ -420,10 +455,10 @@
       var cu = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
       this.y = this.climbFrom + (st.climb * this.w.climbH - this.climbFrom) * cu + 2 * Math.abs(Math.sin(this.t * 9));
     } else this.y = hop;
-    var lean = wob, sq = (1 + 0.014 * Math.sin(this.t * 6)) * this.settle();
+    var lean = wob, sq = (1 + 0.014 * Math.sin(this.t * 6)) * this.settle(), fs = this.facing(dt);
     this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + (this.w.floor - this.y).toFixed(1) + "px,0)";
     this.inner.style.transform = this.inner.style.webkitTransform =
-      "rotate(" + (lean * flip).toFixed(2) + "deg) scale(" + (flip * (2 - sq)).toFixed(3) + "," + sq.toFixed(3) + ")";
+      "rotate(" + (lean * flip).toFixed(2) + "deg) scale(" + (fs * (2 - sq)).toFixed(3) + "," + sq.toFixed(3) + ")";
     this.sh.style.transform = this.sh.style.webkitTransform = "translate3d(0," + this.y.toFixed(1) + "px,0) scale(" + Math.max(0.4, 1 - this.y / H * 1.6).toFixed(2) + ",1)";
     if((this.sT >= st.t || (st.walkTo && arrived)) && !this.nextStep()){
       var gone = this.g.enters; this.g = null; this.act = null; this.offTo = null;
@@ -444,28 +479,32 @@
     }
     if(this.g){ this.tickGag(dt); return; }
     if(!this.act) this.choose();
-    var a = this.a; this.actT += dt; this.fT += dt;
-    /* next painted frame */
-    var step = 1 / (a.fps || 3);
+    var a = this.a, vmax = a.travel ? a.travel * this.h : 0;
+    this.actT += dt; this.fT += dt * (a.travel ? Math.max(0.45, (this.spd || 0) / vmax) : 1);
+    /* next painted frame: loops hold each pose a slightly different time, so they never tick like a metronome */
+    var step = this.stepLen || 1 / (a.fps || 3);
     if(this.fT >= step){
-      this.fT -= step;
+      this.fT -= step; if(this.fT > step) this.fT = 0;
+      this.stepLen = (a.once || a.cut) ? 1 / (a.fps || 3) : rnd(0.8, 1.25) / (a.fps || 3);
       if(a.shuffle){ var f, guard = 0; do { f = pick(a.shuffle); } while(f === this.frame && ++guard < 5); this.show(f); }
       else { this.idx++; if(a.once && this.idx >= a.seq.length) this.idx = a.seq.length - 1;
-             var nf = a.seq[this.idx % a.seq.length]; if(a.fxOn && a.fxOn[nf] && nf !== this.frame) this.w.fx(a.fxOn[nf], this); this.show(nf, a.cut); }
+             var nf = a.seq[this.idx % a.seq.length]; if(a.fxOn && a.fxOn[nf] && nf !== this.frame) this.w.fx(a.fxOn[nf], this); this.show(nf, false, a.cut); }
     }
     /* travel */
     var done = false, H = this.h;
     if(a.travel){
-      var d = this.to - this.x, v = a.travel * H * dt;
+      var d = this.to - this.x, v = this.leaving ? vmax * dt : this.stride(vmax, d, dt);
       if(Math.abs(d) <= v){ this.x = this.to; done = true; } else this.x += (d > 0 ? 1 : -1) * v;
     } else if(this.actT >= this.dur) done = true;
     /* motion: bob on the frame beat, sway, squash and stretch, hops */
     var beat = this.t * Math.PI * (a.fps || 3);
-    var bob = (a.bob || 0.012) * H * Math.abs(Math.sin(beat));
+    /* walking bounces on each step; everything else breathes smoothly */
+    var bA = this.ease("bA", a.bob || 0.012, dt), sA = this.ease("sA", a.sway || 1.2, dt);
+    var bob = bA * H * (a.travel ? Math.abs(Math.sin(beat)) : Math.pow(Math.sin(beat * 0.5), 2));
     var hop = 0;
     if(a.hop && this.frame === a.hopOn){ this.hopT = (this.hopT || 0) + dt; hop = a.hop * H * Math.sin(Math.min(1, this.hopT / 0.45) * Math.PI); }
     else this.hopT = 0;
-    var sway = (a.sway || 1.2) * Math.sin(this.t * 1.7);
+    var sway = sA * Math.sin(this.t * 1.7 + (this.ph || (this.ph = rnd(0, 6))));
     var sq = (1 + 0.016 * Math.sin(beat * 2)) * this.settle();
     this.y = bob + hop;
     /* effects and lines */
@@ -474,7 +513,7 @@
     var flip = this.dir < 0 ? -1 : 1;
     this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + (this.w.floor - this.y).toFixed(1) + "px,0)";
     this.inner.style.transform = this.inner.style.webkitTransform =
-      "rotate(" + (sway * flip).toFixed(2) + "deg) scale(" + (flip * (2 - sq)).toFixed(3) + "," + sq.toFixed(3) + ")";
+      "rotate(" + (sway * flip).toFixed(2) + "deg) scale(" + (this.facing(dt) * (2 - sq)).toFixed(3) + "," + sq.toFixed(3) + ")";
     this.sh.style.transform = this.sh.style.webkitTransform = "translate3d(0," + this.y.toFixed(1) + "px,0) scale(" + Math.max(0.4, 1 - this.y / H * 1.6).toFixed(2) + ",1)";
     if(this.name === "chef" && !this.atGrill) this.awayFor = (this.awayFor || 0) + dt;
     if(done){
@@ -590,11 +629,13 @@
       if(i >= this.target){ order[i].goAway(); order[i].awayT = rnd(4, 40); }
     }
   };
+  /* has it done this act in its last few turns? (scripted reactions respect the no-repeat memory too) */
+  function recent(b, act){ var h = b.hist || [], i; for(i = Math.max(0, h.length - 3); i < h.length; i++) if(h[i] === act) return true; return false; }
   /* when one finishes, sometimes another reacts, so they seem to notice each other */
   World.prototype.after = function(b){
     var g;
-    if(b.name === "guitar" && b.lastAct === "walk" && Math.random() < 0.55){ b.begin("play"); this.join("dancer", b); return; }
-    if(b.name === "guitar" && b.lastAct === "play" && Math.random() < 0.4){ b.begin("bow"); var s = this.get("stout"); if(s && !s.away && !s.leaving && s.act !== "walk") s.begin("cheers"); return; }
+    if(b.name === "guitar" && b.lastAct === "walk" && !recent(b, "play") && Math.random() < 0.55){ b.begin("play"); b.hist.push("play"); this.join("dancer", b); return; }
+    if(b.name === "guitar" && b.lastAct === "play" && !recent(b, "bow") && Math.random() < 0.4){ b.begin("bow"); var s = this.get("stout"); if(s && !s.away && !s.leaving && s.act !== "walk") s.begin("cheers"); return; }
     if(b.name === "skater" && b.lastAct === "ride" && Math.random() < 0.45){ b.exit(); return; }
     if(b.name === "skater" && Math.random() < 0.3){ var c = this.get("cowboy"); if(c && !c.away && !c.leaving && c.act !== "walk") c.begin("tip"); }
     if(b.name === "dancer" && Math.random() < 0.25){ g = this.get("guitar"); if(g && !g.away && g.act !== "walk"){ b.begin("walk", { to: g.x + (g.x > this.W / 2 ? -1 : 1) * g.wd * 1.1 }); b.joinThen = "dance"; return; } }
@@ -715,7 +756,7 @@
       var b = this.buddies[i];
       /* a dancer who walked over to the guitarist starts dancing on arrival */
       if(b.away) continue;
-      if(b.joinThen && b.act === null){ var j = b.joinThen; b.joinThen = null; b.begin(j); var g = this.get("guitar"); if(g) b.dir = g.x > b.x ? 1 : -1; }
+      if(b.joinThen && b.act === null){ var j = b.joinThen; b.joinThen = null; if(!recent(b, j)){ b.begin(j); (b.hist || (b.hist = [])).push(j); var g = this.get("guitar"); if(g) b.dir = g.x > b.x ? 1 : -1; } }
       b.tick(dt);
     }
     if(this.zone === "floor" || this.zone === "ledge") this.direct(dt);
@@ -771,6 +812,8 @@
       worlds = [];
     },
     running: function(){ return worlds.length > 0; },
+    /* for testing: what everyone is doing right now */
+    peek: function(){ var o = [], i, j, b; for(i = 0; i < worlds.length; i++) for(j = 0; j < worlds[i].buddies.length; j++){ b = worlds[i].buddies[j]; o.push([b.name, b.away ? "-" : (b.act || "?"), b.frame, Math.round(b.x)]); } return o; },
     /* for testing: drive time by hand (recording) and force an act */
     manual: function(on){ if(on && raf){ cancelFrame(raf); raf = null; } },
     step: function(dt){ for(var i = 0; i < worlds.length; i++) worlds[i].tick(dt); },
