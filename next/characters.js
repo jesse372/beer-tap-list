@@ -158,7 +158,7 @@
     tip:     { w: 1, dur: [4.2, 4.2], fps: 1.5, once: true, seq: S("tip", [1, 2, 3, 3, 3, 4, 0]), fxOn: { tip3: "stars" }, say: ["Whoa!", "I'm good. I'm good."] } };
 
   /* the chef only leaves his barbecue once he has frames without it (it stays where it is) */
-  ACTS.chef.anchored = !(CAST.chef && CAST.chef.frames.nogrill && CAST.chef.grill);
+  ACTS.chef.anchored = !(CAST.chef && CAST.chef.frames.nogrill && CAST.chef.grill && CAST.chef.frames.walk1);
 
   /* every floor character can stop and look the other way for a moment */
   (function(){ for(var k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === "floor" && k !== "chef")
@@ -594,7 +594,10 @@
     if(!this.deck.length){
       for(var k in GAGS) if(GAGS.hasOwnProperty(k)){
         var b = this.get(GAGS[k].who), ok = !!b;
-        if(ok) for(var i = 0; i < GAGS[k].steps.length; i++){ var f = GAGS[k].steps[i].f; if(typeof f === "string" && !has(b.name, f)) ok = false; }
+        if(ok) for(var i = 0; i < GAGS[k].steps.length; i++){
+          var f = GAGS[k].steps[i].f, fl = typeof f === "string" ? [f] : f;
+          for(var q = 0; q < fl.length; q++) if(!has(b.name, fl[q])) ok = false;     /* every painted frame must exist */
+        }
         if(ok) this.deck.push(k);
       }
       for(var j = this.deck.length - 1; j > 0; j--){ var r = Math.floor(Math.random() * (j + 1)), t = this.deck[j]; this.deck[j] = this.deck[r]; this.deck[r] = t; }
