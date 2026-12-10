@@ -771,8 +771,8 @@
   body.theme-dark #nbsub{color:#e9dcc2}
   /* gunmetal tap tower, logo cut into it */
   body.theme-dark .nb-tower > img{-webkit-filter:brightness(.52) contrast(1.35) saturate(.45);filter:brightness(.52) contrast(1.35) saturate(.45)}
-  body.theme-dark .nb-logo{background:none;box-shadow:none !important;overflow:visible;width:calc(8 * var(--uw));height:calc(8 * var(--uw));
-    margin:calc(-4 * var(--uw)) 0 0 calc(-4 * var(--uw))}
+  body.theme-dark .nb-logo{background:none;box-shadow:none !important;overflow:visible;width:calc(8.4 * var(--uw));height:calc(17 * var(--u));
+    margin:calc(-8.5 * var(--u)) 0 0 calc(-4.2 * var(--uw))}
   body.theme-dark .nb-logo img{padding:0}
   body.theme-dark .nb-logo .inner,body.theme-dark .nb-logo .sheen{display:none}
   body.theme-dark .nb-logo .glow{-webkit-filter:drop-shadow(0 0 4px rgba(255,150,40,.9)) drop-shadow(0 0 14px rgba(255,120,20,.55));
@@ -1046,7 +1046,7 @@
   }
 
   /* ---------- New style: the bar scene (built once, only when New is chosen) ---------- */
-  var sceneBuilt = "", emblemFor = {}, cutFor = {};
+  var sceneBuilt = "", emblemFor = {}, cutFor = {}, LOGO_FACE_LEN = 49870;
   function buildScene(){
     var sc = el("nbscene"); if(!sc) return;
     var dark = data.tvStyle === "dark";
@@ -1102,6 +1102,8 @@
     if(lg && lg.getAttribute("data-theme") !== data.tvStyle){ lg.setAttribute("data-theme", data.tvStyle); lg.removeAttribute("data-src"); }
     if(lg){
       var src = data.logo || "favicon.svg";
+      /* a hand-cleaned, high-resolution copy of the MadLad face, used while the logo is the same one */
+      if(data.logo && data.logo.length === LOGO_FACE_LEN) emblemFor[data.logo] = "buddies/logo-face.png";
       if(data.logo && emblemFor[data.logo]) src = emblemFor[data.logo];
       else if(data.logo && !emblemFor.hasOwnProperty(data.logo)){
         /* a wide banner logo: use the square emblem at its left end on the round badge */
@@ -1136,7 +1138,7 @@
         };
         im.src = data.logo;
       }
-      if(dark && src.indexOf("data:") === 0){
+      if(dark && (src.indexOf("data:") === 0 || src.indexOf("buddies/") === 0)){
         if(cutFor[src]) src = cutFor[src];
         else if(!cutFor.hasOwnProperty(src)){
           cutFor[src] = "";
@@ -1144,13 +1146,15 @@
             var im2 = new Image();
             im2.onload = function(){
               try {
-                var n = 360, c1 = document.createElement("canvas"), c2 = document.createElement("canvas");
+                var n = 480, iw = im2.naturalWidth || n, ih = im2.naturalHeight || n, sc = n / Math.max(iw, ih);
+                var dw = Math.round(iw * sc), dh = Math.round(ih * sc), ox = Math.round((n - dw) / 2), oy = Math.round((n - dh) / 2);
+                var c1 = document.createElement("canvas"), c2 = document.createElement("canvas");
                 c1.width = c1.height = c2.width = c2.height = n;
-                var g1 = c1.getContext("2d"), g2 = c2.getContext("2d"), d = Math.round(n * 0.012);
+                var g1 = c1.getContext("2d"), g2 = c2.getContext("2d"), d = Math.max(2, Math.round(n * 0.008));
                 /* the cut: the logo's shapes as dark slots in the metal */
-                g1.drawImage(im2, 0, 0, n, n); g1.globalCompositeOperation = "source-in"; g1.fillStyle = "#140802"; g1.fillRect(0, 0, n, n);
+                g1.drawImage(im2, ox, oy, dw, dh); g1.globalCompositeOperation = "source-in"; g1.fillStyle = "#140802"; g1.fillRect(0, 0, n, n);
                 /* the light inside: amber, nudged down-right so the slot's upper-left wall stays dark */
-                g2.drawImage(im2, 0, 0, n, n); g2.globalCompositeOperation = "source-in";
+                g2.drawImage(im2, ox, oy, dw, dh); g2.globalCompositeOperation = "source-in";
                 var gr = g2.createRadialGradient(n * 0.5, n * 0.45, n * 0.05, n * 0.5, n * 0.5, n * 0.55);
                 gr.addColorStop(0, "#ffd58a"); gr.addColorStop(0.5, "#ff9a2e"); gr.addColorStop(1, "#d8600e");
                 g2.fillStyle = gr; g2.fillRect(0, 0, n, n);
@@ -1662,7 +1666,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261210-104725";
+  var BUILD = "20261210-114907";
 
   (function(){
     function check(){
