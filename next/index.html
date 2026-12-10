@@ -857,10 +857,11 @@
   /* the neon sign as Jesse's own artwork in parts (overrides the drawn version above) */
   /* sized to sit inside the arched wooden sign board */
   /* on the flat face of the wooden sign board, inside its frame (each background's board differs) */
-  body.style-new #nbtitle{width:calc(51.5 * var(--u));height:calc(10.68 * var(--u));margin-left:calc(-25.75 * var(--u));top:calc(7.7 * var(--u))}
-  body.style-new.theme-dark #nbtitle{width:calc(58.5 * var(--u));height:calc(12.13 * var(--u));margin-left:calc(-29.25 * var(--u));top:calc(5.7 * var(--u))}
+  body.style-new #nbtitle{width:calc(56.481 * var(--u));height:calc(10.602 * var(--u));margin-left:calc(-28.241 * var(--u));top:calc(5.718 * var(--u))}
+  body.style-new.theme-dark #nbtitle{width:calc(66.667 * var(--u));height:calc(12.514 * var(--u));margin-left:calc(-33.333 * var(--u));top:calc(4.299 * var(--u))}
   body.style-new #nbtitle img{position:absolute;display:block;mix-blend-mode:screen}
   body.style-new #nbtitle .ns-w1{position:absolute;left:0;top:0;width:100%;height:100%;-webkit-transform:none;transform:none}
+  body.style-new #nbtitle .ns-word{position:absolute;left:0;top:0;width:100%;height:100%}
   body.style-new #nbtitle.out .ns-glow{opacity:.15}
   body.style-new #nbtitle .ns-glow{-webkit-transition:opacity .04s linear;transition:opacity .04s linear}
   body.style-new #nbtitle:before{left:5%;right:5%;top:-10%;bottom:-10%;
@@ -936,8 +937,8 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/chars/cast.js?v=20261211-000224"></script>
-<script src="characters.js?v=20261211-000224"></script>
+<script src="buddies/chars/cast.js?v=20261211-032209"></script>
+<script src="characters.js?v=20261211-032209"></script>
 <script>
 (function(){
   "use strict";
@@ -1115,18 +1116,26 @@
   /* ---------- the neon sign: Jesse's MadLad sign, cut from his picture into its parts (each letter of
      MADLAD, BREWING, the swoosh, the three arcs of the ring, the hop and the glow) so every tube can
      flicker on its own. Positions are percentages of the sign. ---------- */
-  var NEON = {"w":1259,"h":261,"parts":{"brewing":[53.058,15.325,46.942,84.675],"swoosh":[0.0,65.518,52.263,31.801],"m1":[0.397,5.364,13.503,86.59],"m2":[11.755,0.0,12.152,91.189],"m3":[19.46,14.943,13.979,77.012],"m4":[27.324,16.858,12.232,69.732],"m5":[33.996,17.624,12.152,63.985],"m6":[42.097,26.437,17.872,60.153]}};
+  var NEON = {"w":2051,"h":385,"parts":{"swoosh":[15.943,70.13,37.835,29.87],"m1":[0.0,0.0,22.428,95.844],"m2":[17.406,14.286,11.945,81.558],"m3":[24.72,14.026,10.044,72.468],"m4":[30.375,15.584,9.946,66.234],"m5":[38.03,16.623,11.653,62.078],"m6":[45.831,19.221,11.702,60.26],"b1":[53.486,12.727,12.092,72.727],"b2":[61.97,19.74,9.361,59.481],"b3":[68.016,20.0,9.215,61.818],"b4":[74.11,17.403,12.53,59.221],"b5":[83.276,22.857,6.095,51.688],"b6":[87.226,19.221,8.63,55.325],"b7":[92.443,19.481,7.557,71.948]}};
   function neonSign(){
     var P = NEON.parts, o = "", k, part, cls;
+    /* bent to follow the arch of the board's flat face (Jesse 12-11): each piece drops by
+       drop*(c-.5)^2 % of the sign's height and tilts to the curve; fitted per background so the
+       whole sign stays inside the board's frame (Dark 720px wide, Bar 610px, at 1080p) */
+    var dark = data.tvStyle === "dark", drop = dark ? 68.28 : 48.75, slope = dark ? 0.2563 : 0.183;
     function img(name, extra){
       var b = P[name]; if(!b) return "";
-      return '<img alt="" ' + extra + ' src="buddies/neon/' + name + '.webp" style="left:' + b[0] + '%;top:' + b[1] + '%;width:' + b[2] + '%;height:' + b[3] + '%">';
+      var c = (b[0] + b[2] / 2) / 100 - 0.5, top = b[1] + drop * c * c;
+      var a = (Math.atan(slope * c) * 180 / Math.PI).toFixed(2), tf = "rotate(" + a + "deg)";
+      return '<img alt="" ' + extra + ' src="buddies/neon/' + name + '.webp" style="left:' + b[0] + '%;top:' + top.toFixed(3) + '%;width:' + b[2] + '%;height:' + b[3] + '%;-webkit-transform:' + tf + ';transform:' + tf + '">';
     }
     o += img("glow", 'class="ns-glow"');
     o += img("arc1", 'class="ns-part" data-part="arc1"') + img("arc2", 'class="ns-part" data-part="arc2"') + img("arc3", 'class="ns-part" data-part="arc3"');
     o += img("hop", 'class="ns-part" data-part="hop"') + img("swoosh", 'class="ns-part" data-part="swoosh"');
-    o += img("brewing", 'class="ns-part" data-part="word2"');
-    o += '<span class="ns-w1">';
+    /* BREWING: one image per letter, inside one group so the whole word can drop out too */
+    o += '<span class="ns-part ns-word" data-part="word2">';
+    for(k = 1; k <= 7; k++) o += img("b" + k, 'class="nl"');
+    o += '</span><span class="ns-w1">';
     for(k = 1; k <= 6; k++) o += img("m" + k, 'class="nl"');
     return o + '</span>';
   }
@@ -1336,8 +1345,8 @@
     var name = String(data.brewery || "On Tap").replace(/\s+(est\.?|estd\.?|established)\s*\d{4}.*$/i, "").trim();
     /* the neon wall sign: first word white, the rest orange, a swoosh, a broken ring and a hop */
     var t0 = el("nbtitle");
-    if(t0.getAttribute("data-name") !== name){
-      t0.setAttribute("data-name", name);
+    if(t0.getAttribute("data-name") !== name + "|" + data.tvStyle){
+      t0.setAttribute("data-name", name + "|" + data.tvStyle);
       var words = name.split(/\s+/), w1 = words.shift() || "", w2 = words.join(" ");
       var spans = function(txt){ var o = "", c; for(var li = 0; li < txt.length; li++){ c = txt.charAt(li); o += c === " " ? " " : '<span class="nl">' + esc(c) + '</span>'; } return o; };
       t0.innerHTML = neonSign();
@@ -1830,7 +1839,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261211-000225";
+  var BUILD = "20261211-032222";
 
   (function(){
     function check(){

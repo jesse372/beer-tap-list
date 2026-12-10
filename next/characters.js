@@ -275,15 +275,30 @@
     if(!has(this.name, f)) f = "base";
     if(f === this.frame) return;
     this.frame = f;
+    if(this.xf) this.endFade();                       /* finish any blend still running */
     var next = this.imgs[1 - this.top], cur = this.imgs[this.top];
     next.src = src(this.name, f);
-    var tr = instant ? "none" : "opacity .1s linear";
-    next.style.transition = next.style.webkitTransition = tr;
     next.style.zIndex = 2; cur.style.zIndex = 1;
-    next.style.opacity = 1;
-    var self = this, c = cur;
-    setTimeout(function(){ if(self.imgs[self.top] !== c){ c.style.transition = c.style.webkitTransition = "none"; c.style.opacity = 0; } }, instant ? 0 : 130);
+    if(instant){ next.style.opacity = 1; cur.style.opacity = 0; }
+    else {
+      /* blend inside the animation loop (not a browser transition), so it stays in step on any TV */
+      next.style.opacity = 0; this.xf = { next: next, cur: cur, t: 0, d: 0.22 };
+      this.popT = 0;                                  /* and give the new pose a soft settle */
+    }
     this.top = 1 - this.top;
+  };
+  Buddy.prototype.endFade = function(){ var x = this.xf; x.next.style.opacity = 1; x.cur.style.opacity = 0; this.xf = null; };
+  Buddy.prototype.stepFade = function(dt){
+    if(this.popT != null) this.popT += dt;
+    var x = this.xf; if(!x) return;
+    x.t += dt; var u = Math.min(1, x.t / x.d);
+    x.next.style.opacity = (u * u * (3 - 2 * u)).toFixed(3);
+    if(u >= 1) this.endFade();
+  };
+  /* the settle after a pose change: a quick squash that eases out */
+  Buddy.prototype.pop = function(){
+    if(this.popT == null || this.popT > 0.3) return 1;
+    return 1 + 0.03 * Math.sin(Math.PI * this.popT / 0.3);
   };
 
   Buddy.prototype.choose = function(){
@@ -405,7 +420,7 @@
       var cu = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
       this.y = this.climbFrom + (st.climb * this.w.climbH - this.climbFrom) * cu + 2 * Math.abs(Math.sin(this.t * 9));
     } else this.y = hop;
-    var lean = wob, sq = 1 + 0.014 * Math.sin(this.t * 6);
+    var lean = wob, sq = (1 + 0.014 * Math.sin(this.t * 6)) * this.pop();
     this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + (this.w.floor - this.y).toFixed(1) + "px,0)";
     this.inner.style.transform = this.inner.style.webkitTransform =
       "rotate(" + (lean * flip).toFixed(2) + "deg) scale(" + (flip * (2 - sq)).toFixed(3) + "," + sq.toFixed(3) + ")";
@@ -418,6 +433,7 @@
 
   Buddy.prototype.tick = function(dt){
     this.t += dt;
+    this.stepFade(dt);
     if(this.pop){
       /* on the beam: rise up from behind it, or sink down behind it */
       var pp = this.pop; pp.t += dt; var pu = Math.min(1, pp.t / 0.7), vis = pp.dir > 0 ? pu : 1 - pu;
@@ -450,7 +466,7 @@
     if(a.hop && this.frame === a.hopOn){ this.hopT = (this.hopT || 0) + dt; hop = a.hop * H * Math.sin(Math.min(1, this.hopT / 0.45) * Math.PI); }
     else this.hopT = 0;
     var sway = (a.sway || 1.2) * Math.sin(this.t * 1.7);
-    var sq = 1 + 0.016 * Math.sin(beat * 2);
+    var sq = (1 + 0.016 * Math.sin(beat * 2)) * this.pop();
     this.y = bob + hop;
     /* effects and lines */
     if(a.fx){ this.fxT -= dt; if(this.fxT <= 0){ this.fxT = a.fx === "smoke" ? 0.2 : a.fx === "dust" ? 0.14 : a.fx === "zzz" ? 1.1 : a.fx === "foam" ? 0.08 : 0.55; this.w.fx(a.fx, this); } }
