@@ -826,6 +826,43 @@
   body.style-new #nbtitle.out:before{opacity:.2}
   @-webkit-keyframes nbHum{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.93}49%{opacity:1}83%{opacity:.97}}
   @keyframes nbHum{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.93}49%{opacity:1}83%{opacity:.97}}
+
+  /* ================= the neon wall sign (Jesse 12-10 reference) =================
+     "MADLAD" in white neon brush lettering, "BREWING" in orange, an orange swoosh, a broken
+     orange ring and a white neon hop. The glow is layered strokes and text-shadows (no blur
+     filters) so it stays cheap on a Fire TV. The script switches parts off and on. */
+  body.style-new #nbtitle,body.style-new.theme-dark #nbtitle{position:absolute;left:50%;right:auto;top:calc(.4 * var(--u));
+    width:calc(92 * var(--u));height:calc(26 * var(--u));margin-left:calc(-46 * var(--u));
+    font-family:'Permanent Marker','Barlow Condensed',Arial,sans-serif;font-size:calc(10 * var(--u));letter-spacing:0;text-indent:0;
+    color:#fff;text-shadow:none;text-transform:uppercase;white-space:nowrap;line-height:1;
+    -webkit-animation:nbHum 3.7s linear infinite;animation:nbHum 3.7s linear infinite}
+  body.style-new #nbsub{display:none}
+  body.style-new #nbtitle .sw{display:none}
+  .ns-svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+  .ns-part{-webkit-transition:opacity .04s linear;transition:opacity .04s linear}
+  .ns-w{position:absolute;display:block;-webkit-transform:rotate(-5deg);transform:rotate(-5deg);-webkit-transform-origin:0 100%;transform-origin:0 100%}
+  .ns-w1{left:7%;top:27%;font-size:calc(11 * var(--u));color:#fff;
+    text-shadow:0 0 calc(.12 * var(--u)) #fff,0 0 calc(.45 * var(--u)) #fff,0 0 calc(1 * var(--u)) #e4ecff,
+                0 0 calc(2 * var(--u)) #b8ceff,0 0 calc(3.8 * var(--u)) rgba(150,185,255,.6)}
+  .ns-w2{left:55%;top:48%;font-size:calc(7.4 * var(--u));color:#ffe6c4;
+    text-shadow:0 0 calc(.12 * var(--u)) #fff1dc,0 0 calc(.45 * var(--u)) #ffb347,0 0 calc(1.1 * var(--u)) #ff8a1f,
+                0 0 calc(2.2 * var(--u)) #ff6a00,0 0 calc(4.2 * var(--u)) rgba(255,90,0,.6)}
+  body.style-new #nbtitle .nl{display:inline-block;-webkit-transition:opacity .04s linear;transition:opacity .04s linear}
+  body.style-new #nbtitle .off{opacity:.12}
+  body.style-new #nbtitle .dim{opacity:.5}
+  body.style-new #nbtitle.out .ns-part,body.style-new #nbtitle.out .nl{opacity:.1}
+  body.style-new #nbtitle:before{left:8%;right:8%;top:-20%;bottom:-25%;
+    background:radial-gradient(ellipse at 52% 50%, rgba(255,130,40,.22) 0%, rgba(255,120,30,.08) 45%, rgba(255,120,30,0) 70%)}
+
+  /* the neon sign as Jesse's own artwork in parts (overrides the drawn version above) */
+  body.style-new #nbtitle,body.style-new.theme-dark #nbtitle{width:calc(62.2 * var(--u));height:calc(25 * var(--u));
+    margin-left:calc(-31.1 * var(--u));top:calc(.3 * var(--u))}
+  body.style-new #nbtitle img{position:absolute;display:block}
+  body.style-new #nbtitle .ns-w1{position:absolute;left:0;top:0;width:100%;height:100%;-webkit-transform:none;transform:none}
+  body.style-new #nbtitle.out .ns-glow{opacity:.15}
+  body.style-new #nbtitle .ns-glow{-webkit-transition:opacity .04s linear;transition:opacity .04s linear}
+  body.style-new #nbtitle:before{left:5%;right:5%;top:-10%;bottom:-10%;
+    background:radial-gradient(ellipse at 52% 55%, rgba(255,120,30,.20) 0%, rgba(255,110,20,.07) 45%, rgba(255,110,20,0) 70%)}
 </style>
 </head>
 <body>
@@ -897,8 +934,8 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/chars/cast.js?v=20261210-132314"></script>
-<script src="characters.js?v=20261210-132314"></script>
+<script src="buddies/chars/cast.js?v=20261210-134050"></script>
+<script src="characters.js?v=20261210-134050"></script>
 <script>
 (function(){
   "use strict";
@@ -1073,6 +1110,58 @@
     return ";--glow:hsl(" + H + "," + S + "%," + L + "%);--glowsoft:hsla(" + H + "," + S + "%," + L + "%,.35)";
   }
 
+  /* ---------- the neon sign: Jesse's MadLad sign, cut from his picture into its parts (each letter of
+     MADLAD, BREWING, the swoosh, the three arcs of the ring, the hop and the glow) so every tube can
+     flicker on its own. Positions are percentages of the sign. ---------- */
+  var NEON = {"w":1190,"h":478,"parts":{"hop":[46.303,4.184,12.521,40.586],"brewing":[56.723,2.092,42.521,97.908],"swoosh":[0.672,65.272,56.05,34.728],"arc1":[32.521,3.766,19.748,49.372],"arc2":[52.269,3.766,18.739,35.356],"arc3":[32.605,53.138,35.63,46.862],"m1":[0.84,35.983,14.118,51.464],"m2":[12.521,32.427,13.109,50.628],"m3":[20.672,27.197,17.563,58.996],"m4":[29.328,11.088,16.975,69.038],"m5":[36.387,41.632,13.866,47.28],"m6":[42.773,11.297,17.311,86.82],"glow":[4.454,1.464,92.689,92.469]}};
+  function neonSign(){
+    var P = NEON.parts, o = "", k, part, cls;
+    function img(name, extra){
+      var b = P[name]; if(!b) return "";
+      return '<img alt="" ' + extra + ' src="buddies/neon/' + name + '.webp" style="left:' + b[0] + '%;top:' + b[1] + '%;width:' + b[2] + '%;height:' + b[3] + '%">';
+    }
+    o += img("glow", 'class="ns-glow"');
+    o += img("arc1", 'class="ns-part" data-part="arc1"') + img("arc2", 'class="ns-part" data-part="arc2"') + img("arc3", 'class="ns-part" data-part="arc3"');
+    o += img("hop", 'class="ns-part" data-part="hop"') + img("swoosh", 'class="ns-part" data-part="swoosh"');
+    o += img("brewing", 'class="ns-part" data-part="word2"');
+    o += '<span class="ns-w1">';
+    for(k = 1; k <= 6; k++) o += img("m" + k, 'class="nl"');
+    return o + '</span>';
+  }
+  /* ---------- the neon sign's ring, swoosh and hop: each tube drawn as four strokes, wide and
+     faint to thin and hot, which reads as a glowing tube without any blur filter ---------- */
+  function neonSVG(){
+    var OR = [[16, "#ff6a00", .12], [9, "#ff7a10", .32], [4.6, "#ff9a2e", 1], [1.7, "#ffe9cc", 1]];
+    var WH = [[16, "#9fbfff", .12], [9, "#d2e2ff", .32], [4.2, "#eef4ff", 1], [1.4, "#ffffff", 1]];
+    function tube(d, layers){
+      var o = "";
+      for(var i = 0; i < layers.length; i++) o += '<path d="' + d + '" fill="none" stroke="' + layers[i][1] + '" stroke-opacity="' + layers[i][2] +
+        '" stroke-width="' + layers[i][0] + '" stroke-linecap="round" stroke-linejoin="round"/>';
+      return o;
+    }
+    function arc(cx, cy, r, a0, a1){
+      var p0 = [cx + r * Math.cos(a0 * Math.PI / 180), cy + r * Math.sin(a0 * Math.PI / 180)];
+      var p1 = [cx + r * Math.cos(a1 * Math.PI / 180), cy + r * Math.sin(a1 * Math.PI / 180)];
+      return "M" + p0[0].toFixed(1) + " " + p0[1].toFixed(1) + " A" + r + " " + r + " 0 " + (a1 - a0 > 180 ? 1 : 0) + " 1 " + p1[0].toFixed(1) + " " + p1[1].toFixed(1);
+    }
+    var cx = 500, cy = 148, r = 116;
+    /* a hop cone: outline, four rows of overlapping bracts, a stem and two leaves */
+    var hop = "M30 14 C16 18 8 33 10 49 C12 63 21 74 30 82 C39 74 48 63 50 49 C52 33 44 18 30 14 Z " +
+              "M17 27 Q23 34 30 27 Q37 34 43 27 " +
+              "M11 40 Q17 48 23 40 Q30 48 37 40 Q43 48 49 40 " +
+              "M13 53 Q21 61 30 53 Q39 61 47 53 " +
+              "M19 66 Q24 73 30 66 Q36 73 41 66 " +
+              "M30 14 C29 8 31 4 35 1 " +
+              "M34 8 C41 0 52 2 56 10 C48 13 40 13 34 8 Z M27 9 C21 1 11 3 7 10 C14 13 22 13 27 9 Z";
+    return '<svg class="ns-svg" viewBox="0 0 920 260" preserveAspectRatio="none" aria-hidden="true">' +
+      '<g class="ns-part" data-part="arc1">' + tube(arc(cx, cy, r, 186, 254), OR) + '</g>' +
+      '<g class="ns-part" data-part="arc2">' + tube(arc(cx, cy, r, 286, 352), OR) + '</g>' +
+      '<g class="ns-part" data-part="arc3">' + tube(arc(cx, cy, r, 52, 128), OR) + '</g>' +
+      '<g class="ns-part" data-part="swoosh">' + tube("M120 232 C240 228 360 218 456 206 C506 200 548 192 582 182", OR) + '</g>' +
+      '<g class="ns-part" data-part="hop" transform="translate(' + (cx - 39) + ' -14) scale(1.3)">' + tube(hop, WH) + '</g>' +
+      '</svg>';
+  }
+
   /* ---------- New style: the bar scene (built once, only when New is chosen) ---------- */
   var sceneBuilt = "", emblemFor = {}, cutFor = {}, LOGO_FACE_LEN = 49870;
   function buildScene(){
@@ -1117,7 +1206,8 @@
         L.innerHTML = lamps;
       }
       if(first) (function neon(){
-        /* the neon sign: every so often one letter buzzes, and once in a while the whole sign stutters */
+        /* a live neon sign: it flickers on piece by piece when the board starts, hums, and now and
+           then a letter buzzes, BREWING drops out, a piece of the ring sputters or the lot stutters */
         function flick(elm, cls, pattern, done){
           var i = 0;
           (function step(){
@@ -1125,20 +1215,33 @@
             elm.classList.toggle(cls, pattern[i] < 0); setTimeout(step, Math.abs(pattern[i])); i++;
           })();
         }
+        function parts(){ var t = el("nbtitle"); return t ? t.querySelectorAll(".ns-part, .ns-w1 .nl") : []; }
+        function startup(done){
+          var t = el("nbtitle"), ps = parts(), order = [], i;
+          if(!t || !ps.length){ done(); return; }
+          for(i = 0; i < ps.length; i++) ps[i].classList.add("off");
+          var q = t.querySelectorAll('[data-part^="arc"], [data-part="hop"], .ns-w1 .nl, [data-part="swoosh"], [data-part="word2"]');
+          for(i = 0; i < q.length; i++) order.push(q[i]);
+          (function on(k){
+            if(k >= order.length){ done(); return; }
+            var e = order[k];
+            flick(e, "off", [-1, 70, -90, 40, -60, 1], function(){ e.classList.remove("off"); });
+            setTimeout(function(){ on(k + 1); }, e.classList.contains("nl") ? 90 : 220);
+          })(0);
+        }
         function next(){
           setTimeout(function(){
             var t = el("nbtitle"); if(!t){ next(); return; }
-            if(Math.random() < 0.22){
-              flick(t, "out", [-90, 70, -160, 60, -40, 900], next);         /* the whole sign stutters */
-            } else {
-              var ls = t.querySelectorAll(".nl"); if(!ls.length){ next(); return; }
-              var l = ls[Math.floor(Math.random() * ls.length)];
-              var pat = Math.random() < 0.5 ? [-60, 40, -110, 50, -50, 30, -200, 80] : [-40, 60, -40, 400, -90, 50];
-              flick(l, Math.random() < 0.3 ? "dim" : "off", pat, next);
-            }
-          }, 5000 + Math.random() * 16000);
+            var r = Math.random(), e;
+            if(r < 0.14) flick(t, "out", [-90, 70, -160, 60, -40, 900], next);              /* the whole sign stutters */
+            else if(r < 0.30 && (e = t.querySelector('[data-part="word2"]'))) flick(e, "off", [-60, 50, -120, 80, -400, 60, -30, 1], next);
+            else if(r < 0.44){ var a = t.querySelectorAll('[data-part^="arc"], [data-part="hop"]'); e = a[Math.floor(Math.random() * a.length)];
+              if(e) flick(e, "off", [-50, 40, -80, 30, -40, 50, -220], next); else next(); }
+            else { var ls = t.querySelectorAll(".nl"); e = ls[Math.floor(Math.random() * ls.length)];
+              if(e) flick(e, Math.random() < 0.3 ? "dim" : "off", Math.random() < 0.5 ? [-60, 40, -110, 50, -50, 30, -200, 80] : [-40, 60, -40, 400, -90, 50], next); else next(); }
+          }, 4000 + Math.random() * 14000);
         }
-        next();
+        setTimeout(function(){ startup(next); }, 600);
       })();
       if(first) /* now and then someone turns the logo light all the way up, then back to normal */
       (function surge(){
@@ -1229,10 +1332,14 @@
     }
     /* title: the venue name without any "estd 2017" tail */
     var name = String(data.brewery || "On Tap").replace(/\s+(est\.?|estd\.?|established)\s*\d{4}.*$/i, "").trim();
-    /* one span per letter, so single letters can buzz like a faulty neon tube */
-    var letters = "", ch;
-    for(var li = 0; li < name.length; li++){ ch = name.charAt(li); letters += ch === " " ? " " : '<span class="nl">' + esc(ch) + '</span>'; }
-    el("nbtitle").innerHTML = letters + '<span class="sw"></span>';
+    /* the neon wall sign: first word white, the rest orange, a swoosh, a broken ring and a hop */
+    var t0 = el("nbtitle");
+    if(t0.getAttribute("data-name") !== name){
+      t0.setAttribute("data-name", name);
+      var words = name.split(/\s+/), w1 = words.shift() || "", w2 = words.join(" ");
+      var spans = function(txt){ var o = "", c; for(var li = 0; li < txt.length; li++){ c = txt.charAt(li); o += c === " " ? " " : '<span class="nl">' + esc(c) + '</span>'; } return o; };
+      t0.innerHTML = neonSign();
+    }
     el("nbsub").textContent = "On tap \u00b7 today\u2019s craft beers";
   }
 
@@ -1721,7 +1828,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261210-132314";
+  var BUILD = "20261210-134050";
 
   (function(){
     function check(){
