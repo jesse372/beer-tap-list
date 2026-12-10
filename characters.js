@@ -296,7 +296,7 @@
     if(u >= 1) this.endFade();
   };
   /* the settle after a pose change: a quick squash that eases out */
-  Buddy.prototype.pop = function(){
+  Buddy.prototype.settle = function(){
     if(this.popT == null || this.popT > 0.3) return 1;
     return 1 + 0.03 * Math.sin(Math.PI * this.popT / 0.3);
   };
@@ -420,7 +420,7 @@
       var cu = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
       this.y = this.climbFrom + (st.climb * this.w.climbH - this.climbFrom) * cu + 2 * Math.abs(Math.sin(this.t * 9));
     } else this.y = hop;
-    var lean = wob, sq = (1 + 0.014 * Math.sin(this.t * 6)) * this.pop();
+    var lean = wob, sq = (1 + 0.014 * Math.sin(this.t * 6)) * this.settle();
     this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + (this.w.floor - this.y).toFixed(1) + "px,0)";
     this.inner.style.transform = this.inner.style.webkitTransform =
       "rotate(" + (lean * flip).toFixed(2) + "deg) scale(" + (flip * (2 - sq)).toFixed(3) + "," + sq.toFixed(3) + ")";
@@ -466,7 +466,7 @@
     if(a.hop && this.frame === a.hopOn){ this.hopT = (this.hopT || 0) + dt; hop = a.hop * H * Math.sin(Math.min(1, this.hopT / 0.45) * Math.PI); }
     else this.hopT = 0;
     var sway = (a.sway || 1.2) * Math.sin(this.t * 1.7);
-    var sq = (1 + 0.016 * Math.sin(beat * 2)) * this.pop();
+    var sq = (1 + 0.016 * Math.sin(beat * 2)) * this.settle();
     this.y = bob + hop;
     /* effects and lines */
     if(a.fx){ this.fxT -= dt; if(this.fxT <= 0){ this.fxT = a.fx === "smoke" ? 0.2 : a.fx === "dust" ? 0.14 : a.fx === "zzz" ? 1.1 : a.fx === "foam" ? 0.08 : 0.55; this.w.fx(a.fx, this); } }
