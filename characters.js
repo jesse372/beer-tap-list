@@ -38,42 +38,65 @@
               seq: ["base", "play2", "base", "play2", "play3", "play2", "base", "play2", "sing", "sing", "play2", "base",
                     "play2", "base", "rock", "rock", "play2", "base", "play2", "play3"],
               say: ["Hit it!", "One more song!", "This one's for the brewers!", "Wonderwall?", "Ale-elujah!"] },
-      walk: { w: 3, seq: WALK, fps: 7, travel: 0.5, bob: 0.018 },
+      walk: { w: 3, seq: WALK, fps: 6.5, travel: 0.6, bob: 0.006, cut: true },
+      sitfloor: { w: 3, dur: [7, 12], fps: 1.6, seq: ["sitfloor1", "sitfloor2", "sitfloor3", "sitfloor2", "sitfloor1", "sitfloor4"], fx: "notes", bob: 0.004, sway: 2 },
+      airjump:  { w: 2, dur: [2.6, 2.6], fps: 3.4, once: true, seq: ["airjump1", "airjump2", "airjump3", "airjump4", "airjump4", "base"], hopOn: "airjump3", hop: 0.3, say: ["ROCK ON!", "Encore!"] },
+      burp:     { w: 2, dur: [3.4, 3.4], fps: 2, once: true, seq: ["burp1", "burp2", "burp3", "burp3", "burp4", "base"], say: ["Pardon me!", "Better out than in!"] },
       bow:  { w: 1, dur: [2.6, 2.6], fps: 2.5, once: true, seq: ["base", "bow", "bow", "bow", "base"], say: ["Thank you!", "You've been great!"] }
     },
     chef: {
       zone: "floor",
-      grill: { w: 6, dur: [10, 16], fps: 3.2, fx: "smoke", bob: 0.01, sway: 1.5,
+      grill: { w: 6, grill: true, dur: [10, 16], fps: 3.2, fx: "smoke", bob: 0.01, sway: 1.5,
                seq: ["base", "base", "flip1", "flip2", "base", "shimmy", "base", "taste", "hot", "base", "flip1", "flip2", "base"],
                say: ["Snags are on!", "Who wants a snag?", "Burnt is a flavour!", "Nearly done...", "Sausage sizzle!"] },
-      wave:  { w: 2, dur: [2.4, 3.2], fps: 2, seq: ["wave", "base", "wave"], fx: "smoke", say: ["Oi oi!", "G'day!", "Grab a snag!"] },
-      dance: { w: 1, dur: [3, 4.5], fps: 3, seq: ["shimmy", "base", "shimmy", "base"], bob: 0.03, sway: 5, fx: "smoke" },
-      anchored: true                       /* the barbecue never moves: he stays with it, facing it */
+      wave:  { w: 2, grill: true, dur: [2.4, 3.2], fps: 2, seq: ["wave", "base", "wave"], fx: "smoke", say: ["Oi oi!", "G'day!", "Grab a snag!"] },
+      dance: { w: 1, grill: true, dur: [3, 4.5], fps: 3, seq: ["shimmy", "base", "shimmy", "base"], bob: 0.03, sway: 5, fx: "smoke" },
+      /* away from the barbecue (it stays where it is) */
+      leave: { w: 2, grill: true, special: true },
+      walk:  { w: 3, away: true, seq: WALK, fps: 6.5, travel: 0.55, bob: 0.006, cut: true },
+      eat:   { w: 3, away: true, dur: [4, 6], fps: 1.6, seq: ["eat1", "eat2", "eat3", "eat2", "eat3", "eat4"], say: ["Mmm, snag!", "Chef's kiss!"] },
+      jig:   { w: 2, away: true, dur: [3, 5], fps: 4, seq: ["jig1", "jig2", "jig3", "jig4"], bob: 0.02, sway: 4 },
+      idle:  { w: 1, away: true, dur: [1.4, 3], fps: 1, seq: ["nogrill"], turn: true, bob: 0.006 },
+      back:  { w: 0.3, away: true, special: true }
     },
     skater: {
       zone: "floor",
       ride:  { w: 6, fps: 6, travel: 1.25, cross: true, fx: "dust",
                seq: ["push1", "push2", "push1", "push2", "base", "base", "crouch", "ollie", "ollie", "land", "base", "trick", "trick", "base"],
                hopOn: "ollie", hop: 0.32, say: ["Radical!", "Watch this!", "Hop on!", "Yeeew!"] },
-      chill: { w: 2, dur: [2.5, 4], fps: 2, seq: ["base", "trick", "base"], bob: 0.015, sway: 2 }
+      chill: { w: 2, dur: [2.5, 4], fps: 2, seq: ["base", "trick", "base"], bob: 0.015, sway: 2 },
+      walk:  { w: 2, seq: WALK, fps: 6.5, travel: 0.6, bob: 0.006, cut: true },
+      kickflip: { w: 3, dur: [2.4, 2.4], fps: 5, once: true, seq: ["kickflip1", "kickflip2", "kickflip3", "kickflip3", "kickflip4", "kickflip4", "base"],
+                  hopOn: "kickflip3", hop: 0.3, fx: "dust", say: ["Kickflip!", "Sick!"] },
+      sitboard: { w: 2, dur: [5, 8], fps: 1.2, seq: ["sitboard1", "sitboard2", "sitboard1", "sitboard3", "sitboard4"] }
     },
     cowboy: {
       zone: "floor",
       lasso: { w: 5, dur: [6, 10], fps: 6, seq: ["lasso1", "lasso2", "lasso1", "lasso2", "lasso1", "lasso2", "lasso1", "lasso2",
                                                  "lasso3", "lasso3", "base", "tip", "tip", "base"],
                say: ["Yee-haw!", "Giddy up!", "Rodeo time!", "Howdy partner!"] },
-      walk:  { w: 4, seq: WALK, fps: 6, travel: 0.4, bob: 0.02, sway: 3 },
+      walk:  { w: 4, seq: WALK, fps: 6, travel: 0.5, bob: 0.006, sway: 2, cut: true },
+      bronco:    { w: 3, dur: [4, 6], fps: 4, seq: ["bronco1", "bronco2", "bronco3", "bronco2", "bronco4", "bronco2"], hopOn: "bronco3", hop: 0.18, say: ["Yee-haw!", "Whoa there!", "Ride 'em!"] },
+      linedance: { w: 3, dur: [5, 8], fps: 3, seq: ["linedance1", "linedance2", "linedance3", "linedance4"], fx: "notes", bob: 0.01 },
+      guns:      { w: 2, dur: [2.8, 2.8], fps: 2.2, once: true, seq: ["guns1", "guns2", "guns3", "guns4", "base"], say: ["Draw!", "Pew pew!", "Fastest tap in the west."] },
       tip:   { w: 2, dur: [2.2, 3], fps: 2, seq: ["tip", "tip", "base"], say: ["Howdy!", "Ma'am.", "Evenin'."] }
     },
     dancer: {
       zone: "floor",
       dance: { w: 6, dur: [7, 13], fps: 3.6, shuffle: ["d1", "d2", "d3", "d4", "d5", "d6", "base"], bob: 0.035, sway: 6,
                hopOn: "d5", hop: 0.16, fx: "notes", say: ["Woo!", "Party!", "Feel the hops!", "Dance floor's open!"] },
-      walk:  { w: 4, seq: WALK, fps: 8, travel: 0.6, bob: 0.025 }
+      walk:  { w: 4, seq: WALK, fps: 7, travel: 0.65, bob: 0.006, cut: true },
+      moonwalk: { w: 3, seq: ["moonwalk1", "moonwalk2", "moonwalk3", "moonwalk4"], fps: 5, travel: 0.35, back: true, cut: true, say: ["Hee-hee!", "Smooth."] },
+      robot:    { w: 3, dur: [4, 7], fps: 2.2, seq: ["robot1", "robot2", "robot3", "robot4"], say: ["Beep boop.", "Does not compute."] },
+      spin:     { w: 2, dur: [3, 3], fps: 3, once: true, seq: ["spin1", "spin2", "spin3", "spin2", "spin3", "spin4", "base"], say: ["Ta-da!", "Foam spin!"] }
     },
     stout: {
       zone: "floor",
-      walk:   { w: 5, seq: WALK, fps: 6, travel: 0.42, bob: 0.018 },
+      walk:   { w: 5, seq: WALK, fps: 6, travel: 0.5, bob: 0.006, cut: true },
+      mop:    { w: 3, dur: [5, 8], fps: 2.4, seq: ["mop1", "mop2", "mop3", "mop2", "mop1", "mop4"], say: ["Who spilled that?", "Clean-up on tap three!"] },
+      joke:   { w: 3, dur: [4.4, 4.4], fps: 1.6, once: true, seq: ["joke1", "joke2", "joke3", "joke4", "joke4", "base"],
+                say: ["What's a beer's favourite game? Hops-scotch!", "I'm not drunk, I'm hop-timistic!", "Knock knock! Ale who?", "Why was the stout calm? It was well-balanced!"] },
+      nap:    { w: 1, dur: [6, 10], fps: 1, seq: ["nap1", "nap2", "nap3", "nap2", "nap4"], fx: "zzz" },
       cheers: { w: 3, dur: [2.6, 3.4], fps: 2, seq: ["base", "cheers", "cheers", "sip", "base"], fx: "foam",
                 say: ["Cheers!", "Sláinte!", "Bottoms up!", "To the brewers!"] },
       laugh:  { w: 2, dur: [2.5, 3.5], fps: 3, seq: ["laugh", "base", "laugh", "laugh", "base"], bob: 0.03, say: ["Ha! Classic!", "Stop it!"] },
@@ -86,20 +109,77 @@
       sip:    { w: 3, dur: [2.6, 3.4], fps: 1.6, seq: ["base", "sip", "sip", "base"] },
       cheers: { w: 2, dur: [2.4, 3], fps: 2, seq: ["cheers", "cheers", "base"], fx: "foam", say: ["Cheers!", "Up here!", "Bottoms up!"] },
       point:  { w: 2, dur: [2.4, 3.2], fps: 2.4, seq: ["point", "kick1", "point"], say: ["Ha! Look at him!", "Nice moves!", "Nailed it!"] },
-      doze:   { w: 1, dur: [6, 9], fps: 1, seq: ["doze"], fx: "zzz" }
+      doze:   { w: 1, dur: [6, 9], fps: 1, seq: ["doze"], fx: "zzz" },
+      paper:  { w: 3, dur: [6, 10], fps: 1.2, seq: ["paper1", "paper1", "paper2", "paper1", "paper3", "paper4"], say: ["Ooh, a new IPA!", "Says here beer is good."] },
+      popcorn:{ w: 3, dur: [4, 7], fps: 2, seq: ["popcorn1", "popcorn2", "popcorn3", "popcorn1", "popcorn2", "popcorn3", "popcorn1", "popcorn4"] }
     },
     fisher: {
       zone: "ledge",
       fish: { w: 6, dur: [9, 15], fps: 2.2, seq: ["base", "wait", "wait", "base", "wait", "wait", "bite", "reel", "reel", "bite", "reel", "catch", "catch", "base"],
               say: ["Got one!", "Hop catch!", "Too small!", "Nibble nibble...", "The big one!"] },
-      yawn: { w: 1, dur: [3, 3.6], fps: 1.4, seq: ["wait", "yawn", "yawn", "wait"] }
+      yawn: { w: 1, dur: [3, 3.6], fps: 1.4, seq: ["wait", "yawn", "yawn", "wait"] },
+      sandwich: { w: 2, dur: [5, 8], fps: 1.4, seq: ["sandwich1", "sandwich2", "sandwich3", "sandwich2", "sandwich3", "sandwich4"] },
+      cast:     { w: 2, dur: [2.6, 2.6], fps: 2.4, once: true, seq: ["cast1", "cast2", "cast3", "cast4", "base"] }
     }
   };
+  /* ---- the DARK style: five characters in fixed spots, lots of different actions each.
+     sheet(prefix, frame order) -> ["swig1", "swig2", ...]; every act is a 4-frame painted sheet. */
+  function S(p, order){ var out = [], i; for(i = 0; i < order.length; i++) out.push(order[i] === 0 ? "base" : p + order[i]); return out; }
+  var IDLE = { w: 2, dur: [2.5, 5], fps: 1, seq: ["base"], bob: 0.006, sway: 1 };
+  ACTS.dbottle = { zone: "dledge", fixed: true, slot: 0.15, idle: IDLE,
+    swig:    { w: 4, dur: [4, 4], fps: 1.6, once: true, seq: S("swig", [1, 2, 2, 3, 4, 4, 0]) },
+    toast:   { w: 3, dur: [3.8, 3.8], fps: 1.8, once: true, seq: S("toast", [1, 2, 2, 3, 4, 4, 0]), fx: "foam", say: ["Cheers!", "To the brewers!", "Bottoms up!", "Oi! Up here!"] },
+    kick:    { w: 3, dur: [4, 7], fps: 2.4, seq: S("kick", [1, 2, 1, 2, 3, 3, 4]), say: ["Ha! Look at him!", "Nice moves, mate!"] },
+    doze:    { w: 1, dur: [5, 5], fps: 1, once: true, seq: S("doze", [1, 2, 3, 3, 3, 4, 0]), fx: "zzz" },
+    balance: { w: 1, dur: [4.4, 4.4], fps: 1.6, once: true, seq: S("balance", [1, 1, 2, 2, 3, 4, 4, 0]), say: ["Watch this!", "Nailed it!"] } };
+  ACTS.dcowboy = { zone: "dledge", fixed: true, slot: 0.85, idle: IDLE,
+    thumbs:  { w: 3, dur: [3.6, 3.6], fps: 1.6, once: true, seq: S("thumbs", [1, 1, 2, 3, 3, 4, 0]), say: ["Howdy!", "Lookin' good, partner.", "Fine brew."] },
+    chew:    { w: 4, dur: [4, 8], fps: 1.4, seq: S("chew", [1, 2, 1, 2, 3, 3, 4]) },
+    harmonica:{ w: 3, dur: [5, 8], fps: 2.2, seq: S("harmonica", [1, 2, 1, 2, 3, 3, 1, 2, 4]), fx: "notes" },
+    lasso:   { w: 2, dur: [4, 6], fps: 3, seq: S("lasso", [1, 2, 3, 2, 3, 4]), say: ["Yee-haw!", "Giddy up!"] },
+    doze:    { w: 1, dur: [5.6, 5.6], fps: 1, once: true, seq: S("doze", [1, 2, 2, 2, 3, 4, 0]), fx: "zzz" } };
+  ACTS.dguitar = { zone: "dfloor", fixed: true, slot: 0.12, idle: IDLE,
+    strum:   { w: 5, dur: [6, 11], fps: 2.4, seq: S("strum", [1, 2, 1, 2, 3, 3, 4]), fx: "notes" },
+    shred:   { w: 3, dur: [4, 6], fps: 4.5, seq: S("shred", [1, 2, 1, 2, 3, 3, 4, 4]), fx: "notes", say: ["ROCK ON!", "Shred it!", "Encore!"] },
+    sing:    { w: 3, dur: [5, 8], fps: 1.8, seq: S("sing", [1, 2, 2, 3, 1, 4]), fx: "notes", say: ["This one's for the brewers!", "Sing along!"] },
+    shades:  { w: 2, dur: [3.6, 3.6], fps: 1.5, once: true, seq: S("shades", [1, 2, 2, 3, 4, 0]), say: ["Hey there.", "Too cool."] },
+    snap:    { w: 1, dur: [4, 4], fps: 1.6, once: true, seq: S("snap", [1, 1, 2, 3, 3, 4, 0]), say: ["TWANG!", "...unplugged set it is."] } };
+  ACTS.dchef = { zone: "dfloor", fixed: true, slot: 0.4, idle: { w: 1, dur: [2, 4], fps: 1, seq: ["base"], fx: "smoke", bob: 0.006 },
+    flip:    { w: 4, dur: [3.4, 3.4], fps: 2.2, once: true, seq: S("flip", [1, 2, 2, 3, 4, 0]), fx: "smoke", say: ["Burgers up!", "Watch the flip!"] },
+    sizzle:  { w: 4, dur: [5, 8], fps: 1.8, seq: S("sizzle", [1, 1, 2, 2, 3, 4]), fx: "smoke", say: ["Sizzle sizzle!", "Nearly done...", "Who wants a burger?"] },
+    taste:   { w: 2, dur: [4, 4], fps: 1.6, once: true, seq: S("taste", [1, 2, 3, 3, 4, 0]), fx: "smoke", say: ["HOT HOT HOT!", "Chef's kiss!"] },
+    dance:   { w: 2, dur: [4, 6], fps: 2.6, seq: S("dance", [1, 2, 3, 2, 4]), fx: "smoke" },
+    flare:   { w: 1, dur: [5, 5], fps: 1.4, once: true, seq: S("flare", [1, 2, 2, 3, 3, 4, 0]), fxOn: { flare2: "flame", flare3: "soot" }, say: ["AAARGH!", "Extra crispy!"] } };
+  ACTS.dlounge = { zone: "dfloor", fixed: true, slot: 0.86, idle: { w: 3, dur: [3, 6], fps: 1, seq: ["base"], bob: 0.004 },
+    sip:     { w: 4, dur: [4, 4], fps: 1.4, once: true, seq: S("sip", [1, 2, 2, 3, 4, 0]) },
+    laugh:   { w: 3, dur: [3.4, 3.4], fps: 2, once: true, seq: S("laugh", [1, 2, 3, 2, 3, 4, 0]), say: ["Ha! Classic!", "Stop it!"] },
+    selfie:  { w: 2, dur: [4, 4], fps: 1.4, once: true, seq: S("selfie", [1, 2, 2, 3, 4, 0]), say: ["#MadLad", "Say cheese!"] },
+    snooze:  { w: 2, dur: [6, 6], fps: 1, once: true, seq: S("snooze", [1, 2, 3, 2, 3, 4, 0]), fx: "zzz" },
+    tip:     { w: 1, dur: [4.2, 4.2], fps: 1.5, once: true, seq: S("tip", [1, 2, 3, 3, 3, 4, 0]), fxOn: { tip3: "stars" }, say: ["Whoa!", "I'm good. I'm good."] } };
+
+  /* the chef only leaves his barbecue once he has frames without it (it stays where it is) */
+  ACTS.chef.anchored = !(CAST.chef && CAST.chef.frames.nogrill && CAST.chef.grill);
 
   /* every floor character can stop and look the other way for a moment */
-  (function(){ for(var k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === "floor" && !ACTS[k].anchored)
+  (function(){ for(var k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === "floor" && k !== "chef")
     ACTS[k].pause = { w: 2, dur: [0.8, 2.2], fps: 1, seq: ["base"], turn: true, bob: 0.008 }; })();
-  function moveAct(b){ var r = b.rep; return r.walk ? "walk" : r.push ? "push" : r.ride ? "ride" : null; }
+  function moveAct(b){
+    var r = b.rep;
+    if(b.name === "chef") return (!r.anchored && !b.atGrill && has("chef", "walk1")) ? "walk" : null;
+    return r.walk && has(b.name, "walk1") ? "walk" : r.ride ? "ride" : r.walk ? "walk" : null;
+  }
+  /* an act can only be picked when its painted frames exist */
+  function usable(b, k){
+    var a = b.rep[k]; if(!a || !a.w) return false;
+    if(b.name === "chef"){
+      if(b.rep.anchored){ if(!a.grill || a.special) return false; }
+      else if(b.atGrill ? !a.grill : !a.away) return false;
+      if(k === "back" || k === "leave") return true;
+    }
+    var fr = a.shuffle || a.seq || [], i, got = 0;
+    for(i = 0; i < fr.length; i++) if(has(b.name, fr[i])) got++;
+    return a.shuffle ? got >= 2 : got === fr.length;
+  }
 
   /* ------------------------------------------------------------ gags ---
      Scripted funny moments. Each step: frame(s) f for t seconds; optional fps (cycle
@@ -107,7 +187,7 @@
      (char-heights, + = the way it faces), a lean/fall angle rot, and wob (drunk sway).
      react: other characters (by name) who respond with an act when it lands. */
   var GAGS = {
-    flare: { who: "chef", react: { stout: "laugh", sitter: "point", dancer: "walk" }, steps: [
+    flare: { who: "chef", needsGrill: true, react: { stout: "laugh", sitter: "point", dancer: "walk" }, steps: [
       { f: ["base", "flip1"], t: 1.4, fps: 3 },
       { f: "flip2", t: 0.35, fx: "flame" },
       { f: "scared", t: 1.3, hop: 0.28, say: ["AAARGH!", "WHOA!", "MY FOAM!"] },
@@ -148,13 +228,13 @@
       { f: "startle", t: 1.3, hop: 0.12, say: ["WHOA!", "I'm awake!"] },
       { f: "base", t: 1.4, say: ["...that was close."] } ] },
     ladder: { who: "stout", enters: true, react: { sitter: "point", guitar: "play" }, steps: [
-      { f: ["carry1", "carry2"], fps: 4, walkTo: "spot", t: 99, say: ["Hold my beer...", "Make way!", "Ladder coming through!"] },
+      { f: ["carry1", "carry2", "carry3", "carry4"], fps: 6, cut: true, walkTo: "spot", t: 99, say: ["Hold my beer...", "Make way!", "Ladder coming through!"] },
       { f: "base", t: 1.0, ladder: "raise" },
-      { f: ["climb1", "climb2"], fps: 3, t: 4.6, climb: 1 },
-      { f: "top", t: 3.8, climb: 1, say: ["Best seat in the house!", "I can see the brewery from here!", "Who ordered a tall one?", "Top shelf!"] },
-      { f: ["climb1", "climb2"], fps: 3, t: 3.6, climb: 0 },
+      { f: ["climb1", "climb2", "climb3", "climb4"], fps: 3.4, cut: true, t: 4.6, climb: 1 },
+      { f: ["top1", "top1", "top2", "top2", "top3", "top4"], fps: 1.6, t: 3.8, climb: 1, say: ["Best seat in the house!", "I can see the brewery from here!", "Who ordered a tall one?", "Top shelf!"] },
+      { f: ["climb4", "climb3", "climb2", "climb1"], fps: 3.4, cut: true, t: 3.6, climb: 0 },
       { f: "base", t: 1.0, ladder: "lower" },
-      { f: ["carry1", "carry2"], fps: 4, walkTo: "off", t: 99 } ] },
+      { f: ["carry1", "carry2", "carry3", "carry4"], fps: 6, cut: true, walkTo: "off", t: 99 } ] },
     boot: { who: "fisher", react: { sitter: "point" }, steps: [
       { f: "wait", t: 2.4 },
       { f: ["bite", "reel"], t: 1.8, fps: 3, say: ["Big one!"] },
@@ -180,10 +260,13 @@
     this.show("base", true);
   }
   Buddy.prototype.size = function(){
-    var h = this.w.charH * (this.rep.scale || 1), wd = h * this.aspect;
-    this.h = h; this.wd = wd;
-    this.inner.style.width = wd + "px"; this.inner.style.height = h + "px";
-    this.inner.style.marginLeft = (-wd / 2) + "px"; this.inner.style.marginTop = (-h) + "px";
+    var m = CAST[this.name] || { w: 300, h: 300 }, k = this.w.charH * (this.rep.scale || 1) / (m.base_h || m.h);
+    var ch = m.h * k, wd = m.w * k, foot = (m.foot || 0) * k, ax = (m.ax != null ? m.ax : m.w / 2) * k;
+    this.h = this.w.charH * (this.rep.scale || 1); this.wd = wd; this.k = k;
+    this.inner.style.width = wd + "px"; this.inner.style.height = ch + "px";
+    this.inner.style.marginLeft = (-ax) + "px"; this.inner.style.marginTop = (-(ch - foot)) + "px";
+    this.inner.style.transformOrigin = this.inner.style.webkitTransformOrigin = ax.toFixed(1) + "px " + (ch - foot).toFixed(1) + "px";
+    if(this.prop){ var ps = this.prop.firstChild.style; ps.width = wd + "px"; ps.height = ch + "px"; ps.marginLeft = (-ax) + "px"; ps.marginTop = (-(ch - foot)) + "px"; }
     this.sh.style.width = (wd * 0.55) + "px"; this.sh.style.marginLeft = (-wd * 0.275) + "px";
   };
   /* cross-fade to a new painted frame: the hidden layer takes the new picture and
@@ -204,14 +287,20 @@
   };
 
   Buddy.prototype.choose = function(){
-    var rep = this.rep, names = [], total = 0, k, i, r;
-    for(k in rep) if(rep.hasOwnProperty(k) && rep[k] && rep[k].w){
-      if(k === this.lastAct && keys(rep).length > 3) continue;
-      names.push(k); total += rep[k].w;
+    var rep = this.rep, names = [], total = 0, k, i, r, hist = this.hist || (this.hist = []);
+    for(k in rep) if(rep.hasOwnProperty(k) && usable(this, k)){
+      if(hist.indexOf(k) !== -1 && k !== "walk") continue;
+      var wgt = rep[k].w;
+      if(k === "back") wgt += Math.min(6, Math.max(0, (this.awayFor || 0) - 20) / 10);     /* the longer he's away, the likelier he heads back */
+      names.push(k); total += wgt; rep[k]._w = wgt;
     }
+    if(!names.length){ for(k in rep) if(rep.hasOwnProperty(k) && usable(this, k)){ names.push(k); total += rep[k].w; rep[k]._w = rep[k].w; } }
+    if(!names.length) return;
     r = Math.random() * total;
-    for(i = 0; i < names.length; i++){ r -= rep[names[i]].w; if(r <= 0) break; }
-    this.begin(names[Math.min(i, names.length - 1)]);
+    for(i = 0; i < names.length; i++){ r -= rep[names[i]]._w; if(r <= 0) break; }
+    var pickd = names[Math.min(i, names.length - 1)];
+    hist.push(pickd); if(hist.length > 3) hist.shift();
+    this.begin(pickd);
   };
 
   Buddy.prototype.gag = function(name){
@@ -233,6 +322,14 @@
   Buddy.prototype.begin = function(name, opts){
     var a = this.rep[name]; if(!a) return;
     if(this.g) return;                     /* never cut a gag short */
+    if(name === "leave"){
+      /* step away from the barbecue: it stays exactly where it is */
+      this.atGrill = false; this.awayFor = 0; this.w.grillShown(true);
+      this.show("nogrill", true);
+      this.begin("walk"); return;
+    }
+    this.returning = false;
+    if(name === "back"){ this.begin("walk", { to: this.w.grillX }); this.returning = true; return; }
     this.act = name; this.a = a; this.actT = 0; this.lastAct = name; this.idx = 0; this.fT = 0;
     this.fxT = 0.3; this.said = false;
     this.dur = a.dur ? rnd(a.dur[0], a.dur[1]) : 99;
@@ -255,8 +352,9 @@
         this.to = best;
       }
       this.dir = this.to >= this.x ? 1 : -1;
+      if(a.back) this.dir = -this.dir;      /* moonwalking: facing one way, gliding the other */
     }
-    if(a.turn) this.dir = -this.dir;
+    if(a.turn && !(this.name === "chef" && this.atGrill) && !this.rep.fixed) this.dir = -this.dir;
     this.sayLater = a.say && Math.random() < 0.55 ? rnd(0.4, 1.6) : -1;
   };
 
@@ -286,7 +384,7 @@
   Buddy.prototype.tickGag = function(dt){
     var st = this.g.steps[this.si], H = this.h, flip = this.dir < 0 ? -1 : 1;
     this.sT += dt; this.fT += dt;
-    if(typeof st.f !== "string" && st.fps && this.fT >= 1 / st.fps){ this.fT = 0; this.idx++; this.show(st.f[this.idx % st.f.length]); }
+    if(typeof st.f !== "string" && st.fps && this.fT >= 1 / st.fps){ this.fT = 0; this.idx++; this.show(st.f[this.idx % st.f.length], st.cut); }
     var u = Math.min(1, this.sT / st.t), arrived = false;
     if(st.walkTo){
       var W2 = this.w.W, tx = st.walkTo === "off" ? (this.x < W2 / 2 ? -this.wd * 0.8 : W2 + this.wd * 0.8) : this.gagSpot;
@@ -336,7 +434,8 @@
     if(this.fT >= step){
       this.fT -= step;
       if(a.shuffle){ var f, guard = 0; do { f = pick(a.shuffle); } while(f === this.frame && ++guard < 5); this.show(f); }
-      else { this.idx++; if(a.once && this.idx >= a.seq.length) this.idx = a.seq.length - 1; this.show(a.seq[this.idx % a.seq.length]); }
+      else { this.idx++; if(a.once && this.idx >= a.seq.length) this.idx = a.seq.length - 1;
+             var nf = a.seq[this.idx % a.seq.length]; if(a.fxOn && a.fxOn[nf] && nf !== this.frame) this.w.fx(a.fxOn[nf], this); this.show(nf, a.cut); }
     }
     /* travel */
     var done = false, H = this.h;
@@ -361,9 +460,15 @@
     this.inner.style.transform = this.inner.style.webkitTransform =
       "rotate(" + (sway * flip).toFixed(2) + "deg) scale(" + (flip * (2 - sq)).toFixed(3) + "," + sq.toFixed(3) + ")";
     this.sh.style.transform = this.sh.style.webkitTransform = "translate3d(0," + this.y.toFixed(1) + "px,0) scale(" + Math.max(0.4, 1 - this.y / H * 1.6).toFixed(2) + ",1)";
+    if(this.name === "chef" && !this.atGrill) this.awayFor = (this.awayFor || 0) + dt;
     if(done){
       this.act = null;
       if(this.leaving){ this.goAway(); return; }
+      if(this.returning){
+        /* back at the barbecue: pick the tongs up again */
+        this.returning = false; this.atGrill = true; this.dir = 1; this.x = this.w.grillX;
+        this.w.grillShown(false); this.show("base", true); this.begin("grill"); return;
+      }
       this.w.after(this);
     }
   };
@@ -378,8 +483,9 @@
   }
   World.prototype.measure = function(){
     this.W = this.stage.clientWidth || 1280; this.H = this.stage.clientHeight || 200;
-    this.charH = this.zone === "ledge" ? this.H * 1.0 : this.H * 0.9;
-    this.floor = this.zone === "ledge" ? this.H * 1.5 : this.H * 0.94;
+    var ledge = this.zone === "ledge" || this.zone === "dledge";
+    this.charH = ledge ? this.H * (this.zone === "dledge" ? 1.15 : 1.0) : this.H * 0.9;
+    this.floor = ledge ? this.H * (this.zone === "dledge" ? 1.25 : 1.5) : this.H * 0.94;
     /* how far up the ladder goes: from the bar to the top of the beer list (about 25% down the screen) */
     var r = this.stage.getBoundingClientRect ? this.stage.getBoundingClientRect() : { top: 0 };
     this.climbH = Math.max(this.H, r.top + this.floor - (window.innerHeight || 1080) * 0.245);
@@ -424,7 +530,14 @@
     L2.style.transform = L2.style.webkitTransform = "translate3d(" + b.x.toFixed(1) + "px," + this.floor.toFixed(1) + "px,0) rotate(" + (ang * b.dir).toFixed(1) + "deg)";
     if(mode === "lower" && u >= 1) L2.style.display = "none";
   };
+  World.prototype.grillShown = function(on){ if(this.grill) this.grill.style.display = on ? "" : "none"; };
+  World.prototype.castFixed = function(){
+    for(var k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === this.zone && CAST[k]){
+      var b = new Buddy(this, k, ACTS[k].slot * this.W); b.dir = 1; b.t = rnd(0, 20); this.buddies.push(b);
+    }
+  };
   World.prototype.cast = function(){
+    if(this.zone.charAt(0) === "d" && this.zone !== "dancer"){ if(!this.buddies.length) this.castFixed(); return; }
     var want = [], k, i;
     for(k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === this.zone && CAST[k]) want.push(k);
     if(this.buddies.length) return;
@@ -439,6 +552,20 @@
       }
     }
     for(i = 0; i < this.buddies.length; i++){ var b = this.buddies[i]; b.dir = b.x > W / 2 ? -1 : 1; b.t = rnd(0, 20); }
+    var chef = this.get("chef");
+    if(chef){
+      chef.atGrill = true; chef.dir = 1; this.grillX = chef.x;
+      if(!chef.rep.anchored){
+        /* the grill on its own, drawn exactly where the chef's painted grill sits */
+        var g = this.grill = document.createElement("div"); g.className = "bb2 bb2-prop";
+        var gi = document.createElement("div"); gi.className = "bb2-in";
+        var im = document.createElement("img"); im.alt = ""; im.src = BASE + "prop-grill.webp?v=" + CAST.chef.v; im.style.opacity = 1;
+        gi.appendChild(im); g.appendChild(gi); this.stage.insertBefore(g, this.stage.firstChild);
+        chef.prop = g; chef.size();
+        g.style.transform = g.style.webkitTransform = "translate3d(" + this.grillX.toFixed(1) + "px," + this.floor.toFixed(1) + "px,0)";
+        g.style.display = "none";
+      }
+    }
     /* only some start on screen; the rest turn up later */
     /* the chef is always at his barbecue; of the rest, only some start on screen */
     var order = this.buddies.slice().sort(function(a, b){ return (b.rep.anchored ? 1 : 0) - (a.rep.anchored ? 1 : 0) || Math.random() - 0.5; });
@@ -475,7 +602,7 @@
     }
     for(var tries = 0; tries < this.deck.length; tries++){
       var name = this.deck.shift(), G = GAGS[name], who = this.get(G.who);
-      if(who && !who.g && !who.leaving && (!who.away || G.enters) && !(who.a && who.a.travel && !who.away)){
+      if(who && !who.g && !who.leaving && (!who.away || G.enters) && !(who.a && who.a.travel && !who.away) && !(G.needsGrill && !who.atGrill)){
         if(who.away){ if(this.visible() >= 4){ this.deck.push(name); continue; } who.enter(name); }
         else if(G.enters){ this.deck.push(name); continue; } else who.gag(name);
         return;
@@ -488,7 +615,7 @@
   World.prototype.react = function(map, src){
     for(var w = 0; w < worlds.length; w++) for(var n in map) if(map.hasOwnProperty(n)){
       var b = worlds[w].get(n);
-      if(b && b !== src && !b.g && !b.away && !b.leaving && b.act !== "ride"){
+      if(b && b !== src && !b.g && !b.away && !b.leaving && b.act !== "ride" && !(b.name === "chef" && !b.atGrill)){
         if(map[n] !== "walk") b.begin(map[n]);
         if(b.rep[map[n]] && worlds[w] === this && !b.rep.anchored) b.dir = src.x > b.x ? 1 : -1;
       }
@@ -572,17 +699,18 @@
       if(b.joinThen && b.act === null){ var j = b.joinThen; b.joinThen = null; b.begin(j); var g = this.get("guitar"); if(g) b.dir = g.x > b.x ? 1 : -1; }
       b.tick(dt);
     }
-    this.direct(dt);
+    if(this.zone === "floor" || this.zone === "ledge") this.direct(dt);
     /* a gag every 40-70 seconds */
     this.gagT -= dt;
-    if(this.gagT <= 0){ this.gagT = this.zone === "floor" ? rnd(40, 70) : rnd(70, 110); this.runGag(); }
+    if(this.gagT <= 0 && (this.zone === "floor" || this.zone === "ledge")){ this.gagT = this.zone === "floor" ? rnd(40, 70) : rnd(70, 110); this.runGag(); }
     /* every minute or so: a party moment, everyone does their liveliest bit at once */
     this.party -= dt;
     var hereNow = this.here();
     if(this.party <= 0 && this.zone === "floor" && hereNow.length){
       this.party = rnd(60, 100);
       for(i = 0; i < hereNow.length; i++){
-        var c = hereNow[i], r = c.rep, best = r.dance ? "dance" : r.play ? "play" : r.lasso ? "lasso" : r.cheers ? "cheers" : r.grill ? "grill" : null;
+        var c = hereNow[i], r = c.rep, best = c.name === "chef" ? (c.atGrill ? "dance" : (usable(c, "jig") ? "jig" : null)) :
+              r.dance ? "dance" : r.play ? "play" : r.lasso ? "lasso" : r.cheers ? "cheers" : null;
         if(best && !(c.a && c.a.travel) && !c.g) c.begin(best);
       }
       this.say(hereNow[0], pick(["Party time!", "Everybody dance!", "Last drinks? Never!"]));

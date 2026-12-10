@@ -750,6 +750,54 @@
   .bb2-fx.flash{width:calc(22 * var(--u));height:calc(22 * var(--u));margin:calc(-11 * var(--u)) 0 0 calc(-11 * var(--u));border-radius:50%;
     background:radial-gradient(circle, rgba(255,220,120,.85) 0%, rgba(255,140,40,.35) 35%, rgba(255,120,30,0) 68%)}
   .nb-ledge{position:absolute;left:0;right:0;top:calc(4 * var(--u));height:calc(16 * var(--u));z-index:4}
+
+  /* ================= TV style: DARK (Jesse 12-10 mockup) =================
+     Same scene and data as the Bar; black and gunmetal with amber light, caged lamps,
+     riveted metal beer cards, and the logo cut into the tap tower with light behind it. */
+  .nb-bgimg{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+  .nb-bgimg.dim{-webkit-filter:brightness(.38) saturate(.7) contrast(1.15);filter:brightness(.38) saturate(.7) contrast(1.15)}
+  body.theme-dark .screen{background:#0a0807}
+  body.theme-dark .nb-vignette{background:radial-gradient(120% 90% at 50% 45%, rgba(0,0,0,0) 45%, rgba(0,0,0,.7) 100%)}
+  .nb-lamp{position:absolute;top:calc(-1 * var(--u));width:calc(8 * var(--u));height:calc(17 * var(--u));margin-left:calc(-4 * var(--u))}
+  .nb-lamp img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;object-position:50% 0}
+  .nb-lamp .halo{position:absolute;left:50%;top:72%;width:calc(30 * var(--u));height:calc(30 * var(--u));
+    margin:calc(-15 * var(--u)) 0 0 calc(-15 * var(--u));border-radius:50%;
+    background:radial-gradient(circle, rgba(255,186,90,.55) 0%, rgba(255,140,40,.16) 35%, rgba(255,130,30,0) 68%)}
+  .nb-lamp .lit{position:absolute;left:0;top:0}
+  .nb-lamp.f2 .halo,.nb-lamp.f2 .lit{-webkit-animation:nbFlicker 7.3s linear infinite;animation:nbFlicker 7.3s linear infinite}
+  .nb-lamp.f4 .halo,.nb-lamp.f4 .lit{-webkit-animation:nbFlicker2 9.1s linear infinite;animation:nbFlicker2 9.1s linear infinite}
+  body.theme-dark #nbtitle{color:#f1e4c8;text-shadow:0 calc(.5 * var(--u)) 0 #000,0 0 calc(1.4 * var(--u)) rgba(0,0,0,.8),0 0 calc(4 * var(--u)) rgba(255,140,40,.25)}
+  body.theme-dark #nbtitle .sw{background:linear-gradient(90deg,rgba(232,137,43,0),#e8892b 15%,#c96a1c 85%,rgba(201,106,28,0))}
+  body.theme-dark #nbsub{color:#e9dcc2}
+  /* gunmetal tap tower, logo cut into it */
+  body.theme-dark .nb-tower > img{-webkit-filter:brightness(.52) contrast(1.35) saturate(.45);filter:brightness(.52) contrast(1.35) saturate(.45)}
+  body.theme-dark .nb-logo{background:none;box-shadow:none !important;overflow:visible;width:calc(8 * var(--uw));height:calc(8 * var(--uw));
+    margin:calc(-4 * var(--uw)) 0 0 calc(-4 * var(--uw))}
+  body.theme-dark .nb-logo img{padding:0}
+  body.theme-dark .nb-logo .inner,body.theme-dark .nb-logo .sheen{display:none}
+  body.theme-dark .nb-logo .glow{-webkit-filter:drop-shadow(0 0 4px rgba(255,150,40,.9)) drop-shadow(0 0 14px rgba(255,120,20,.55));
+    filter:drop-shadow(0 0 4px rgba(255,150,40,.9)) drop-shadow(0 0 14px rgba(255,120,20,.55)) !important}
+  body.theme-dark .nb-logo-halo{background:radial-gradient(circle, rgba(255,140,40,.45) 0%, rgba(255,110,20,.12) 40%, rgba(255,110,20,0) 66%)}
+  /* riveted dark metal beer plates */
+  body.style-new.theme-dark .tap,body.style-new.theme-dark.bg-photo .tap{
+    border:2px solid #5a4630;border-radius:calc(1.4 * var(--u));
+    background:repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0,rgba(255,255,255,.012) 2px,rgba(0,0,0,0) 2px,rgba(0,0,0,0) 5px),
+               linear-gradient(180deg,#2a2521 0%,#1a1715 55%,#110f0e 100%);
+    box-shadow:inset 0 1px 0 rgba(255,235,200,.10),inset 0 0 0 calc(.35 * var(--u)) rgba(0,0,0,.45),0 0 calc(1.3 * var(--u)) rgba(255,140,40,.28),0 calc(.6 * var(--u)) calc(1.4 * var(--u)) rgba(0,0,0,.6)}
+  body.style-new.theme-dark .tap::before{display:block;content:"";position:absolute;left:calc(.7 * var(--u));right:calc(.7 * var(--u));
+    top:calc(.7 * var(--u));bottom:calc(.7 * var(--u));width:auto;opacity:1;pointer-events:none;
+    background:
+      radial-gradient(circle, #a08c70 0, #5c4a36 42%, rgba(0,0,0,0) 52%) 0 0 / calc(1.2 * var(--u)) calc(1.2 * var(--u)) no-repeat,
+      radial-gradient(circle, #a08c70 0, #5c4a36 42%, rgba(0,0,0,0) 52%) 100% 0 / calc(1.2 * var(--u)) calc(1.2 * var(--u)) no-repeat,
+      radial-gradient(circle, #a08c70 0, #5c4a36 42%, rgba(0,0,0,0) 52%) 0 100% / calc(1.2 * var(--u)) calc(1.2 * var(--u)) no-repeat,
+      radial-gradient(circle, #a08c70 0, #5c4a36 42%, rgba(0,0,0,0) 52%) 100% 100% / calc(1.2 * var(--u)) calc(1.2 * var(--u)) no-repeat}
+  body.style-new.theme-dark .numbadge{color:#f0c27a;border-right-color:rgba(240,194,122,.3)}
+  body.style-new.theme-dark .name{color:#efe2c6}
+  body.style-new.theme-dark .style{color:#e8892b}
+  body.style-new.theme-dark .stats{border-left-color:rgba(240,194,122,.3)}
+  body.style-new.theme-dark .stat .v{color:#efe2c6}
+  body.style-new.theme-dark .stat .k{color:#e9d3a8}
+  body.style-new.theme-dark .pagehead{background:rgba(10,8,7,.85);color:#e8892b;border-color:#5a4630;box-shadow:0 0 calc(1.2 * var(--u)) rgba(255,140,40,.35)}
 </style>
 </head>
 <body>
@@ -963,7 +1011,7 @@
         '<div class="body">' +
           '<div class="namerow">' +
             (window.beerIconSVG ? window.beerIconSVG(t.icon, "ico") : "") +
-            (data.tvStyle === "new" && !t.icon ? '<img class="nbico" alt="" src="buddies/hopcone.webp">' : '') +
+            (isScene() && !t.icon ? '<img class="nbico" alt="" src="buddies/hopcone.webp">' : '') +
             '<div class="name">' + esc(t.name || "Untitled") + '</div>' +
             (t.guest ? '<div class="guest">Guest</div>' : '') +
           '</div>' +
@@ -977,8 +1025,11 @@
 
   /* New style: a bright, saturated version of the beer colour for the card's neon edge,
      so a stout still glows. Classic ignores these variables. */
+  /* the animated scene styles: "new" = the Bar, "dark" = the Dark bar; anything else is Classic */
+  function isScene(){ return !!data && (data.tvStyle === "new" || data.tvStyle === "dark"); }
   function glowVars(hex){
-    if(!data || data.tvStyle !== "new") return "";
+    if(!isScene()) return "";
+    if(data.tvStyle === "dark") return ";--glow:hsl(30,90%,52%);--glowsoft:hsla(30,90%,52%,.22)";
     var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
     var r = 227, g = 173, b = 66;
     if(m){ r = parseInt(m[1].substr(0,2),16); g = parseInt(m[1].substr(2,2),16); b = parseInt(m[1].substr(4,2),16); }
@@ -995,13 +1046,16 @@
   }
 
   /* ---------- New style: the bar scene (built once, only when New is chosen) ---------- */
-  var sceneBuilt = false, emblemFor = {};
+  var sceneBuilt = "", emblemFor = {}, cutFor = {};
   function buildScene(){
     var sc = el("nbscene"); if(!sc) return;
-    if(!sceneBuilt){
-      sceneBuilt = true;
+    var dark = data.tvStyle === "dark";
+    if(sceneBuilt !== data.tvStyle){
+      var first = !sceneBuilt;
+      sceneBuilt = data.tvStyle;
       var A = "buddies/";
-      var html = '<div class="nb-bg" style="background-image:url(' + A + 'scene-bg.jpg)"></div>' +
+      var html = (dark ? '<img class="nb-bgimg" alt="" src="' + A + 'dark-bg.jpg" onerror="this.onerror=null;this.className+=\' dim\';this.src=\'' + A + 'scene-bg.jpg\'">'
+                       : '<div class="nb-bg" style="background-image:url(' + A + 'scene-bg.jpg)"></div>') +
                  '<div class="nb-vignette"></div>' +
                  '<div class="nb-hop l"><img alt="" src="' + A + 'hop-vine.webp" onerror="this.parentNode.style.display=\'none\'"></div>' +
                  '<div class="nb-hop r"><img alt="" src="' + A + 'hop-vine.webp" onerror="this.parentNode.style.display=\'none\'"></div>' +
@@ -1025,7 +1079,16 @@
         }
       });
       L.innerHTML = svg + '</svg>' + bulbs;
-      /* now and then someone turns the logo light all the way up, then back to normal */
+      if(dark){
+        /* Dark: two caged pendant lamps instead of the string lights */
+        var lamps = "", spots = [[6.5, "f2"], [93.5, "f4"]];
+        spots.forEach(function(lp){
+          lamps += '<div class="nb-lamp ' + lp[1] + '" style="left:' + lp[0] + '%"><div class="halo"></div>' +
+                   '<img alt="" src="' + A + 'lamp.webp" onerror="this.onerror=null;this.src=\'' + A + 'bulb.webp\'"><img class="lit" alt="" src="' + A + 'lamp.webp" onerror="this.style.display=\'none\'" style="-webkit-filter:brightness(1.3);filter:brightness(1.3)"></div>';
+        });
+        L.innerHTML = lamps;
+      }
+      if(first) /* now and then someone turns the logo light all the way up, then back to normal */
       (function surge(){
         setTimeout(function(){
           var t = el("nbtower"); if(!t){ return; }
@@ -1036,6 +1099,7 @@
     }
     /* the venue's logo on the tower, with a brighter copy that pulses and a sheen that runs across */
     var lg = el("nblogo");
+    if(lg && lg.getAttribute("data-theme") !== data.tvStyle){ lg.setAttribute("data-theme", data.tvStyle); lg.removeAttribute("data-src"); }
     if(lg){
       var src = data.logo || "favicon.svg";
       if(data.logo && emblemFor[data.logo]) src = emblemFor[data.logo];
@@ -1048,13 +1112,56 @@
             if(im.naturalWidth > im.naturalHeight * 1.6){
               var c = document.createElement("canvas"), side = im.naturalHeight;
               c.width = c.height = side;
-              c.getContext("2d").drawImage(im, 0, 0, side, side, 0, 0, side, side);
+              var cx = c.getContext("2d");
+              cx.drawImage(im, 0, 0, side, side, 0, 0, side, side);
+              /* just the face: drop the round border, then crop tight around what's left */
+              var px = cx.getImageData(0, 0, side, side), dd = px.data, r0 = side * 0.44, h0 = side / 2;
+              var x0 = side, y0 = side, x1 = 0, y1 = 0, xx, yy, o;
+              for(yy = 0; yy < side; yy++) for(xx = 0; xx < side; xx++){
+                o = (yy * side + xx) * 4;
+                if((xx - h0) * (xx - h0) + (yy - h0) * (yy - h0) > r0 * r0){ dd[o + 3] = 0; continue; }
+                if(dd[o + 3] > 40){ if(xx < x0) x0 = xx; if(xx > x1) x1 = xx; if(yy < y0) y0 = yy; if(yy > y1) y1 = yy; }
+              }
+              cx.putImageData(px, 0, 0);
+              var bw = x1 - x0 + 1, bh = y1 - y0 + 1, sq = Math.round(Math.max(bw, bh) * 1.06);
+              if(bw > 4 && bh > 4){
+                var c3 = document.createElement("canvas"); c3.width = c3.height = sq;
+                c3.getContext("2d").drawImage(c, x0, y0, bw, bh, Math.round((sq - bw) / 2), Math.round((sq - bh) / 2), bw, bh);
+                c = c3;
+              }
               emblemFor[data.logo] = c.toDataURL("image/png");
               buildScene();
             }
           } catch(e){}
         };
         im.src = data.logo;
+      }
+      if(dark && src.indexOf("data:") === 0){
+        if(cutFor[src]) src = cutFor[src];
+        else if(!cutFor.hasOwnProperty(src)){
+          cutFor[src] = "";
+          (function(raw){
+            var im2 = new Image();
+            im2.onload = function(){
+              try {
+                var n = 360, c1 = document.createElement("canvas"), c2 = document.createElement("canvas");
+                c1.width = c1.height = c2.width = c2.height = n;
+                var g1 = c1.getContext("2d"), g2 = c2.getContext("2d"), d = Math.round(n * 0.012);
+                /* the cut: the logo's shapes as dark slots in the metal */
+                g1.drawImage(im2, 0, 0, n, n); g1.globalCompositeOperation = "source-in"; g1.fillStyle = "#140802"; g1.fillRect(0, 0, n, n);
+                /* the light inside: amber, nudged down-right so the slot's upper-left wall stays dark */
+                g2.drawImage(im2, 0, 0, n, n); g2.globalCompositeOperation = "source-in";
+                var gr = g2.createRadialGradient(n * 0.5, n * 0.45, n * 0.05, n * 0.5, n * 0.5, n * 0.55);
+                gr.addColorStop(0, "#ffd58a"); gr.addColorStop(0.5, "#ff9a2e"); gr.addColorStop(1, "#d8600e");
+                g2.fillStyle = gr; g2.fillRect(0, 0, n, n);
+                g1.globalCompositeOperation = "source-atop"; g1.drawImage(c2, d, d);
+                cutFor[raw] = c1.toDataURL("image/png");
+                buildScene();
+              } catch(e){}
+            };
+            im2.src = raw;
+          })(src);
+        }
       }
       if(lg.getAttribute("data-src") !== src){
         lg.setAttribute("data-src", src);
@@ -1093,8 +1200,8 @@
 
     var bg = data.bg || "charcoal";
     if(!/^(charcoal|chalk|oak|slate|copper|photo)$/.test(bg)) bg = "charcoal";
-    var styleNew = data.tvStyle === "new";
-    bodyClass = (rot ? "rot" + rot + " " : "") + "bg-" + bg + (data.logoBanner ? " banner" : "") + (styleNew ? " style-new" : "");
+    var styleNew = isScene(), styleDark = data.tvStyle === "dark";
+    bodyClass = (rot ? "rot" + rot + " " : "") + "bg-" + bg + (data.logoBanner ? " banner" : "") + (styleNew ? " style-new" : "") + (styleDark ? " theme-dark" : "");
     document.body.className = bodyClass;
     applyDim();
     applyBgPhoto(bg);
@@ -1257,16 +1364,19 @@
 
   /* New style only: the Beer Buddies, one per beer pouring (their colours), on the
      floor strip at the bottom. Classic never loads them into the page. */
+  var budTheme = "";
   function syncBuddies(taps){
     var B = window.BeerBuddies; if(!B) return;
-    if(!data || data.tvStyle !== "new"){ if(B.running()) B.stop(); return; }
+    if(!isScene()){ if(B.running()) B.stop(); budTheme = ""; return; }
+    if(budTheme !== data.tvStyle){ if(B.running()) B.stop(); budTheme = data.tvStyle; }
+    var dark = data.tvStyle === "dark";
     var cols = [];
     (taps || []).forEach(function(t){
       if(t.status !== "coming" && t.status !== "kicked" && t.color) cols.push(t.color);
     });
     try {
-      B.start(el("buddies"), cols, { zone: "floor" });
-      if(el("nbledge")) B.start(el("nbledge"), cols.slice().reverse(), { zone: "ledge" });
+      B.start(el("buddies"), cols, { zone: dark ? "dfloor" : "floor" });
+      if(el("nbledge")) B.start(el("nbledge"), cols.slice().reverse(), { zone: dark ? "dledge" : "ledge" });
     } catch(e){}
   }
 
@@ -1552,7 +1662,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261210-082250";
+  var BUILD = "20261210-104725";
 
   (function(){
     function check(){
