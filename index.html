@@ -798,6 +798,34 @@
   body.style-new.theme-dark .stat .v{color:#efe2c6}
   body.style-new.theme-dark .stat .k{color:#e9d3a8}
   body.style-new.theme-dark .pagehead{background:rgba(10,8,7,.85);color:#e8892b;border-color:#5a4630;box-shadow:0 0 calc(1.2 * var(--u)) rgba(255,140,40,.35)}
+
+  /* ================= the sign: a neon "MADLAD BREWING" (both scene styles) =================
+     Tube lettering with white-hot cores and an amber glow, a neon tube underneath, a faint
+     hum, and now and then a letter that buzzes or the whole sign stuttering (script below). */
+  @font-face{font-family:'Tilt Neon';font-style:normal;font-weight:400;font-display:swap;
+    src:url(fonts/TiltNeon-400.woff2) format('woff2')}
+  body.style-new #nbtitle,body.style-new.theme-dark #nbtitle{
+    font-family:'Tilt Neon','Barlow Condensed',Arial,sans-serif;font-weight:400;
+    font-size:calc(8 * var(--u));line-height:1;letter-spacing:.04em;text-indent:.04em;top:calc(5 * var(--u));
+    color:#fff6e6;
+    text-shadow:0 0 calc(.18 * var(--u)) #fff,0 0 calc(.5 * var(--u)) #ffe2a8,0 0 calc(1.1 * var(--u)) #ffb347,
+                0 0 calc(2.2 * var(--u)) #ff8a1f,0 0 calc(4 * var(--u)) #ff6a00,0 0 calc(7 * var(--u)) rgba(255,90,0,.55);
+    -webkit-animation:nbHum 3.7s linear infinite;animation:nbHum 3.7s linear infinite}
+  body.style-new #nbtitle .nl{display:inline-block;-webkit-transition:opacity .05s linear;transition:opacity .05s linear}
+  body.style-new #nbtitle .nl.off{opacity:.18}
+  body.style-new #nbtitle .nl.dim{opacity:.55}
+  body.style-new #nbtitle.out .nl{opacity:.14}
+  /* the neon tube underneath */
+  body.style-new #nbtitle .sw,body.style-new.theme-dark #nbtitle .sw{width:40%;height:calc(.55 * var(--u));margin-top:calc(.9 * var(--u));
+    background:#fff3dc;border-radius:99px;
+    box-shadow:0 0 calc(.3 * var(--u)) #fff,0 0 calc(1 * var(--u)) #ffb347,0 0 calc(2.2 * var(--u)) #ff8a1f,0 0 calc(4 * var(--u)) rgba(255,106,0,.7)}
+  body.style-new #nbtitle.out .sw{opacity:.15}
+  /* a soft light the sign throws onto the board behind it */
+  body.style-new #nbtitle:before{content:"";position:absolute;left:22%;right:22%;top:-35%;bottom:-60%;border-radius:50%;z-index:-1;
+    background:radial-gradient(ellipse at center, rgba(255,140,40,.28) 0%, rgba(255,120,30,.10) 45%, rgba(255,120,30,0) 70%)}
+  body.style-new #nbtitle.out:before{opacity:.2}
+  @-webkit-keyframes nbHum{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.93}49%{opacity:1}83%{opacity:.97}}
+  @keyframes nbHum{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.93}49%{opacity:1}83%{opacity:.97}}
 </style>
 </head>
 <body>
@@ -869,8 +897,8 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/chars/cast.js?v=20261210-123006"></script>
-<script src="characters.js?v=20261210-123006"></script>
+<script src="buddies/chars/cast.js?v=20261210-132314"></script>
+<script src="characters.js?v=20261210-132314"></script>
 <script>
 (function(){
   "use strict";
@@ -1067,7 +1095,7 @@
       /* string lights: two swags across the top, bulbs hanging off them, each with its
          own flicker so they never pulse in step */
       var L = el("nblights"), svg = '<svg viewBox="0 0 100 20" preserveAspectRatio="none">', bulbs = "";
-      var swags = [[0, 37, 6.5], [63, 100, 6.5]];
+      var swags = [[0, 33, 6.5], [67, 100, 6.5]];
       var kinds = ["f1", "f2", "f3", "f1", "f4", "f3", "f2", "f1"], k = 0;
       swags.forEach(function(sw){
         svg += '<path d="M' + sw[0] + ',1.5 Q' + ((sw[0] + sw[1]) / 2) + ',' + (sw[2] * 2) + ' ' + sw[1] + ',1.5" fill="none" stroke="#1b120a" stroke-width=".35" vector-effect="non-scaling-stroke"/>';
@@ -1088,6 +1116,30 @@
         });
         L.innerHTML = lamps;
       }
+      if(first) (function neon(){
+        /* the neon sign: every so often one letter buzzes, and once in a while the whole sign stutters */
+        function flick(elm, cls, pattern, done){
+          var i = 0;
+          (function step(){
+            if(i >= pattern.length){ elm.classList.remove(cls); if(done) done(); return; }
+            elm.classList.toggle(cls, pattern[i] < 0); setTimeout(step, Math.abs(pattern[i])); i++;
+          })();
+        }
+        function next(){
+          setTimeout(function(){
+            var t = el("nbtitle"); if(!t){ next(); return; }
+            if(Math.random() < 0.22){
+              flick(t, "out", [-90, 70, -160, 60, -40, 900], next);         /* the whole sign stutters */
+            } else {
+              var ls = t.querySelectorAll(".nl"); if(!ls.length){ next(); return; }
+              var l = ls[Math.floor(Math.random() * ls.length)];
+              var pat = Math.random() < 0.5 ? [-60, 40, -110, 50, -50, 30, -200, 80] : [-40, 60, -40, 400, -90, 50];
+              flick(l, Math.random() < 0.3 ? "dim" : "off", pat, next);
+            }
+          }, 5000 + Math.random() * 16000);
+        }
+        next();
+      })();
       if(first) /* now and then someone turns the logo light all the way up, then back to normal */
       (function surge(){
         setTimeout(function(){
@@ -1177,7 +1229,10 @@
     }
     /* title: the venue name without any "estd 2017" tail */
     var name = String(data.brewery || "On Tap").replace(/\s+(est\.?|estd\.?|established)\s*\d{4}.*$/i, "").trim();
-    el("nbtitle").innerHTML = esc(name) + '<span class="sw"></span>';
+    /* one span per letter, so single letters can buzz like a faulty neon tube */
+    var letters = "", ch;
+    for(var li = 0; li < name.length; li++){ ch = name.charAt(li); letters += ch === " " ? " " : '<span class="nl">' + esc(ch) + '</span>'; }
+    el("nbtitle").innerHTML = letters + '<span class="sw"></span>';
     el("nbsub").textContent = "On tap \u00b7 today\u2019s craft beers";
   }
 
@@ -1666,7 +1721,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261210-123006";
+  var BUILD = "20261210-132314";
 
   (function(){
     function check(){
