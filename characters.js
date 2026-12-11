@@ -141,7 +141,7 @@
   /* ---- the DARK style: five characters in fixed spots, lots of different actions each.
      sheet(prefix, frame order) -> ["swig1", "swig2", ...]; every act is a 4-frame painted sheet. */
   function S(p, order){ var out = [], i; for(i = 0; i < order.length; i++) out.push(order[i] === 0 ? "base" : p + order[i]); return out; }
-  var IDLE = { w: 2, dur: [2.5, 5], fps: 1, seq: ["base"], bob: 0.006, sway: 1 };
+  var IDLE = { w: 1.5, dur: [2, 4], fps: 1, seq: ["base"], bob: 0.006, sway: 1 };
   ACTS.dbottle = { zone: "dledge", fixed: true, slot: 0.17, scale: 0.86, idle: IDLE,
     swig:    { w: 4, dur: [4, 4], fps: 1.6, once: true, seq: S("swig", [1, 2, 2, 3, 4, 4, 0]) },
     toast:   { w: 3, dur: [3.8, 3.8], fps: 1.8, once: true, seq: S("toast", [1, 2, 2, 3, 4, 4, 0]), fx: "foam", say: ["Cheers!", "To the brewers!", "Bottoms up!", "Oi! Up here!"] },
@@ -173,6 +173,31 @@
     snooze:  { w: 2, dur: [6, 6], fps: 1, once: true, seq: S("snooze", [1, 2, 3, 2, 3, 4, 0]), fx: "zzz" },
     tip:     { w: 1, dur: [4.2, 4.2], fps: 1.5, once: true, seq: S("tip", [1, 2, 3, 3, 3, 4, 0]), fxOn: { tip3: "stars" }, say: ["Whoa!", "I'm good. I'm good."] } };
 
+  ACTS.dbottle.peanut2 = { w: 3, dur: [3.8, 3.8], fps: 1.6, once: true, seq: S("peanut", [1, 2, 3, 3, 4, 0]), say: ["Nailed it!", "Bar snacks!"] };
+  ACTS.dbottle.tune2 = { w: 3, dur: [4.3, 4.3], fps: 1.4, once: true, seq: S("tune", [1, 2, 2, 3, 4, 0]) };
+  ACTS.dbottle.wave2 = { w: 3, dur: [3.1, 3.1], fps: 1.6, once: true, seq: S("wave", [1, 2, 3, 4, 0]), say: ["Oi! Over here!", "G'day!"] };
+  ACTS.dbottle.phone2 = { w: 3, dur: [4.0, 4.0], fps: 1.5, once: true, seq: S("phone", [1, 2, 3, 3, 4, 0]), say: ["Ha! Look at this!"] };
+  ACTS.dbottle.yawn2 = { w: 3, dur: [4.2, 4.2], fps: 1.2, once: true, seq: S("yawn", [1, 2, 3, 4, 0]) };
+  ACTS.dcowboy.whittle2 = { w: 3, dur: [4.6, 4.6], fps: 1.3, once: true, seq: S("whittle", [1, 2, 2, 3, 4, 0]), say: ["Made ya a little somethin'."] };
+  ACTS.dcowboy.coin2 = { w: 3, dur: [2.8, 2.8], fps: 1.8, once: true, seq: S("coin", [1, 2, 3, 4, 0]), say: ["Heads. Drinks on you."] };
+  ACTS.dcowboy.scout2 = { w: 3, dur: [3.6, 3.6], fps: 1.4, once: true, seq: S("scout", [1, 2, 3, 4, 0]), say: ["Well I'll be..."] };
+  ACTS.dcowboy.boots2 = { w: 3, dur: [3.2, 3.2], fps: 2.2, once: true, seq: S("boots", [1, 2, 1, 2, 3, 4, 0]) };
+  ACTS.dcowboy.tip2 = { w: 3, dur: [3.8, 3.8], fps: 1.3, once: true, seq: S("tip", [1, 2, 3, 4, 0]), say: ["Evenin'.", "Howdy."] };
+  ACTS.dguitar.pick2 = { w: 3, dur: [4.0, 4.0], fps: 1.5, once: true, seq: S("pick", [1, 2, 2, 3, 4, 0]), say: ["Where'd it go?", "Found it!"] };
+  ACTS.dguitar.ballad2 = { w: 3, dur: [5.8, 5.8], fps: 1.2, once: true, seq: S("ballad", [1, 2, 1, 2, 3, 4, 0]), say: ["This one's slow..."] };
+  ACTS.dguitar.drum2 = { w: 3, dur: [2.7, 2.7], fps: 2.6, once: true, seq: S("drum", [1, 2, 1, 2, 3, 4, 0]) };
+  ACTS.dguitar.request2 = { w: 3, dur: [3.3, 3.3], fps: 1.5, once: true, seq: S("request", [1, 2, 3, 4, 0]), say: ["Not Wonderwall.", "Okay, okay!"] };
+  ACTS.dguitar.tune2 = { w: 3, dur: [3.6, 3.6], fps: 1.4, once: true, seq: S("tune", [1, 2, 3, 4, 0]), say: ["Bit flat...", "Perfect."] };
+  ACTS.dchef.sauce2 = { w: 3, fx: "smoke", dur: [3.3, 3.3], fps: 1.5, once: true, seq: S("sauce", [1, 2, 3, 4, 0]), say: ["Oops!", "Extra sauce!"] };
+  ACTS.dchef.juggle2 = { w: 3, fx: "smoke", dur: [3.2, 3.2], fps: 2.2, once: true, seq: S("juggle", [1, 2, 3, 2, 3, 4, 0]), say: ["Watch this!", "Ta-da!"] };
+  ACTS.dchef.smoke2 = { w: 3, fx: "smoke", dur: [3.1, 3.1], fps: 1.6, once: true, seq: S("smoke", [1, 2, 3, 4, 0]), say: ["*cough*", "Smoky!"] };
+  ACTS.dchef.stack2 = { w: 3, fx: "smoke", dur: [4.3, 4.3], fps: 1.4, once: true, seq: S("stack", [1, 2, 3, 3, 4, 0]), say: ["The MadLad Tower!", "Steady..."] };
+  ACTS.dchef.photo2 = { w: 3, fx: "smoke", dur: [3.3, 3.3], fps: 1.5, once: true, seq: S("photo", [1, 2, 3, 4, 0]), say: ["For the 'gram.", "#MadLad"] };
+  ACTS.dlounge.shades2 = { w: 3, dur: [3.6, 3.6], fps: 1.4, once: true, seq: S("shades", [1, 2, 3, 4, 0]) };
+  ACTS.dlounge.toast2 = { w: 3, dur: [4.0, 4.0], fps: 1.5, once: true, seq: S("toast", [1, 2, 3, 3, 4, 0]), say: ["Cheers!", "To the brewers!"] };
+  ACTS.dlounge.mag2 = { w: 3, dur: [4.2, 4.2], fps: 1.2, once: true, seq: S("mag", [1, 2, 3, 4, 0]), say: ["Ha!"] };
+  ACTS.dlounge.fan2 = { w: 3, dur: [3.6, 3.6], fps: 1.4, once: true, seq: S("fan", [1, 2, 3, 4, 0]), say: ["Phew, hot one."] };
+  ACTS.dlounge.wave2 = { w: 3, dur: [3.3, 3.3], fps: 1.5, once: true, seq: S("wave", [1, 2, 3, 4, 0]), say: ["Hey there.", "Lookin' good."] };
   /* the chef only leaves his barbecue once he has frames without it (it stays where it is) */
   ACTS.chef.anchored = !(CAST.chef && CAST.chef.frames.nogrill && CAST.chef.grill && CAST.chef.frames.walk1);
 
