@@ -43,6 +43,8 @@
       airjump:  { w: 2, dur: [2.6, 2.6], fps: 3.4, once: true, seq: ["airjump1", "airjump2", "airjump3", "airjump4", "airjump4", "base"], hopOn: "airjump3", hop: 0.3, say: ["ROCK ON!", "Encore!"] },
       burp:     { w: 2, dur: [3.4, 3.4], fps: 2, once: true, seq: ["burp1", "burp2", "burp3", "burp3", "burp4", "base"], say: ["Pardon me!", "Better out than in!"] },
       bow:  { w: 1, dur: [2.6, 2.6], fps: 2.5, once: true, seq: ["base", "bow", "bow", "bow", "base"], say: ["Thank you!", "You've been great!"] }
+      , tune:  { w: 3, dur: [3.8, 3.8], fps: 1.5, once: true, seq: ["tune1", "tune2", "tune3", "tune4", "base"], say: ["Bit flat...", "Perfect."] },
+      crowd: { w: 2, dur: [3.8, 3.8], fps: 1.4, once: true, seq: ["crowd1", "crowd2", "crowd3", "crowd4", "base"], say: ["Make some noise!", "I can't hear you!"] }
     },
     chef: {
       zone: "floor",
@@ -56,6 +58,8 @@
       walk:  { w: 3, away: true, seq: WALK, fps: 6.5, travel: 0.55, bob: 0.006, cut: true },
       eat:   { w: 3, away: true, dur: [4, 6], fps: 1.6, seq: ["eat1", "eat2", "eat3", "eat2", "eat3", "eat4"], say: ["Mmm, snag!", "Chef's kiss!"] },
       jig:   { w: 2, away: true, dur: [3, 5], fps: 4, seq: ["jig1", "jig2", "jig3", "jig4"], bob: 0.02, sway: 4 },
+      stretch: { w: 2, away: true, dur: [3.6, 3.6], fps: 1.3, once: true, seq: ["stretch1", "stretch2", "stretch3", "stretch4"] },
+      tongs:   { w: 3, away: true, dur: [3.2, 3.2], fps: 1.6, once: true, seq: ["tongs1", "tongs2", "tongs3", "tongs4"], say: ["Clack clack!", "Still got it."] },
       idle:  { w: 1, away: true, dur: [1.4, 3], fps: 1, seq: ["nogrill"], turn: true, bob: 0.006 },
       back:  { w: 0.3, away: true, special: true }
     },
@@ -69,6 +73,8 @@
       kickflip: { w: 3, dur: [2.4, 2.4], fps: 5, once: true, seq: ["kickflip1", "kickflip2", "kickflip3", "kickflip3", "kickflip4", "kickflip4", "base"],
                   hopOn: "kickflip3", hop: 0.3, fx: "dust", say: ["Kickflip!", "Sick!"] },
       sitboard: { w: 2, dur: [5, 8], fps: 1.2, seq: ["sitboard1", "sitboard2", "sitboard1", "sitboard3", "sitboard4"] }
+      , spinboard: { w: 3, dur: [3.4, 3.4], fps: 1.6, once: true, seq: ["spinboard1", "spinboard2", "spinboard3", "spinboard4", "base"], say: ["Easy.", "Ta-da!"] },
+      airguitar: { w: 2, dur: [3.2, 3.2], fps: 2, once: true, seq: ["airguitar1", "airguitar2", "airguitar3", "airguitar4", "base"], hopOn: "airguitar3", hop: 0.12 }
     },
     cowboy: {
       zone: "floor",
@@ -79,6 +85,8 @@
       bronco:    { w: 3, dur: [4, 6], fps: 4, seq: ["bronco1", "bronco2", "bronco3", "bronco2", "bronco4", "bronco2"], hopOn: "bronco3", hop: 0.18, say: ["Yee-haw!", "Whoa there!", "Ride 'em!"] },
       linedance: { w: 3, dur: [5, 8], fps: 3, seq: ["linedance1", "linedance2", "linedance3", "linedance4"], fx: "notes", bob: 0.01 },
       guns:      { w: 2, dur: [2.8, 2.8], fps: 2.2, once: true, seq: ["guns1", "guns2", "guns3", "guns4", "base"], say: ["Draw!", "Pew pew!", "Fastest tap in the west."] },
+      hattrick:  { w: 3, dur: [3.2, 3.2], fps: 1.6, once: true, seq: ["hattrick1", "hattrick2", "hattrick3", "hattrick4", "base"], say: ["Still got it.", "Yee-haw!"] },
+      heelclick: { w: 2, dur: [2.6, 2.6], fps: 2, once: true, seq: ["heelclick1", "heelclick2", "heelclick3", "heelclick4", "base"], hopOn: "heelclick2", hop: 0.22, say: ["Yeehaw!", "Woo-ee!"] },
       tip:   { w: 2, dur: [2.2, 3], fps: 2, seq: ["tip", "tip", "base"], say: ["Howdy!", "Ma'am.", "Evenin'."] }
     },
     dancer: {
@@ -86,8 +94,10 @@
       dance: { w: 6, dur: [7, 13], fps: 3.6, shuffle: ["d1", "d2", "d3", "d4", "d5", "d6", "base"], bob: 0.035, sway: 6,
                hopOn: "d5", hop: 0.16, fx: "notes", say: ["Woo!", "Party!", "Feel the hops!", "Dance floor's open!"] },
       walk:  { w: 4, seq: WALK, fps: 7, travel: 0.65, bob: 0.006, cut: true },
-      moonwalk: { w: 3, seq: ["moonwalk1", "moonwalk2", "moonwalk3", "moonwalk4"], fps: 5, travel: 0.35, back: true, cut: true, say: ["Hee-hee!", "Smooth."] },
+      moonwalk: { w: 3, dur: [3, 4], fps: 3, seq: ["moonwalk1", "moonwalk2", "moonwalk3", "moonwalk4"], sway: 3, say: ["Hee-hee!", "Smooth."] },
       robot:    { w: 3, dur: [4, 7], fps: 2.2, seq: ["robot1", "robot2", "robot3", "robot4"], say: ["Beep boop.", "Does not compute."] },
+      floss:    { w: 3, dur: [3, 3], fps: 3.2, seq: ["floss1", "floss2", "floss3", "floss4", "floss1", "floss2", "floss3", "floss4"], bob: 0.02 },
+      disco:    { w: 3, dur: [3.6, 3.6], fps: 1.8, once: true, seq: ["disco1", "disco2", "disco3", "disco2", "disco4", "base"], fx: "notes", say: ["Staying alive!", "Disco!"] },
       spin:     { w: 2, dur: [3, 3], fps: 3, once: true, seq: ["spin1", "spin2", "spin3", "spin2", "spin3", "spin4", "base"], say: ["Ta-da!", "Foam spin!"] }
     },
     stout: {
@@ -102,6 +112,8 @@
       laugh:  { w: 2, dur: [2.5, 3.5], fps: 3, seq: ["laugh", "base", "laugh", "laugh", "base"], bob: 0.03, say: ["Ha! Classic!", "Stop it!"] },
       wave:   { w: 2, dur: [2, 3], fps: 2, seq: ["wave", "base", "wave"], say: ["G'day!", "Oi oi!"] },
       yawn:   { w: 1, dur: [3, 3.6], fps: 1.6, seq: ["yawn", "yawn", "base"] }
+      , airdrums: { w: 3, dur: [3, 3], fps: 3, seq: ["airdrums1", "airdrums3", "airdrums1", "airdrums3", "airdrums2", "airdrums1", "airdrums3", "airdrums4"], bob: 0.02, say: ["Ba-dum-tss!", "Drum solo!"] },
+      shine:    { w: 2, dur: [3.8, 3.8], fps: 1.4, once: true, seq: ["shine1", "shine2", "shine2", "shine3", "shine4"], say: ["Lookin' good.", "Sparkling."] }
     },
     sitter: {
       zone: "ledge",
@@ -112,6 +124,8 @@
       doze:   { w: 1, dur: [6, 9], fps: 1, seq: ["doze"], fx: "zzz" },
       paper:  { w: 3, dur: [6, 10], fps: 1.2, seq: ["paper1", "paper1", "paper2", "paper1", "paper3", "paper4"], say: ["Ooh, a new IPA!", "Says here beer is good."] },
       popcorn:{ w: 3, dur: [4, 7], fps: 2, seq: ["popcorn1", "popcorn2", "popcorn3", "popcorn1", "popcorn2", "popcorn3", "popcorn1", "popcorn4"] }
+      , clap:   { w: 2, dur: [3, 3], fps: 2, once: true, seq: ["clap1", "clap2", "clap3", "clap4", "base"], say: ["Woo!", "Encore!"] },
+      crossword:{ w: 2, dur: [4.4, 4.4], fps: 1.2, once: true, seq: ["crossword1", "crossword2", "crossword3", "crossword4", "base"], say: ["Seven letters, 'hoppy'...", "Got it!"] }
     },
     fisher: {
       zone: "ledge",
@@ -120,6 +134,8 @@
       yawn: { w: 1, dur: [3, 3.6], fps: 1.4, seq: ["wait", "yawn", "yawn", "wait"] },
       sandwich: { w: 2, dur: [5, 8], fps: 1.4, seq: ["sandwich1", "sandwich2", "sandwich3", "sandwich2", "sandwich3", "sandwich4"] },
       cast:     { w: 2, dur: [2.6, 2.6], fps: 2.4, once: true, seq: ["cast1", "cast2", "cast3", "cast4", "base"] }
+      , untangle: { w: 2, dur: [4, 4], fps: 1.3, once: true, seq: ["untangle1", "untangle2", "untangle3", "untangle4", "base"], say: ["Who tied this?", "Sorted!"] },
+      bait:     { w: 2, dur: [4, 4], fps: 1.3, once: true, seq: ["bait1", "bait2", "bait3", "bait4", "base"], say: ["For luck.", "Come on, big fella."] }
     }
   };
   /* ---- the DARK style: five characters in fixed spots, lots of different actions each.
@@ -162,7 +178,7 @@
 
   /* every floor character can stop and look the other way for a moment */
   (function(){ for(var k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === "floor" && k !== "chef")
-    ACTS[k].pause = { w: 2, dur: [0.8, 2.2], fps: 1, seq: ["base"], turn: true, bob: 0.008 }; })();
+    ACTS[k].pause = { w: 1, dur: [1.2, 2.6], fps: 1, seq: ["base"], turn: 0.35, bob: 0.008 }; })();
   function moveAct(b){
     var r = b.rep;
     if(b.name === "chef") return (!r.anchored && !b.atGrill && has("chef", "walk1")) ? "walk" : null;
@@ -284,7 +300,7 @@
       /* blend inside the animation loop (not a browser transition), so it stays in step on any TV.
          The blend always finishes before the next frame is due (fast acts used to be cut mid-fade,
          which read as flicker); walk cycles get a very short blend instead of a hard cut. */
-      var fr = (this.a && this.a.fps) || 3, d = Math.min(0.26, 0.6 / fr);
+      var fr = (this.a && this.a.fps) || 3, d = Math.min(0.5, 0.65 / fr);
       if(cut) d = Math.min(0.07, 0.4 / fr);
       next.style.opacity = 0; this.xf = { next: next, cur: cur, t: 0, d: d };
       this.popT = 0;                                  /* and give the new pose a soft settle */
@@ -360,7 +376,7 @@
     /* looping acts stop after about one and a half rounds, so nobody repeats the same moves for long */
     if(a.dur && !a.once && !a.travel && !this.rep.fixed){
       var cyc = (a.seq || a.shuffle || [0]).length / (a.fps || 3);
-      this.dur = Math.min(this.dur, Math.max(2.8, cyc * 1.6, a.dur[0] * 0.6));
+      this.dur = Math.min(this.dur, Math.max(2.6, cyc * 1.05));
     }
     if(a.travel){
       var W = this.w.W, m = this.wd * 0.5 + 10;
@@ -381,9 +397,8 @@
         this.to = best;
       }
       this.dir = this.to >= this.x ? 1 : -1;
-      if(a.back) this.dir = -this.dir;      /* moonwalking: facing one way, gliding the other */
     }
-    if(a.turn && !(this.name === "chef" && this.atGrill) && !this.rep.fixed) this.dir = -this.dir;
+    if(a.turn && Math.random() < (a.turn === true ? 1 : a.turn) && !(this.name === "chef" && this.atGrill) && !this.rep.fixed) this.dir = -this.dir;
     this.sayLater = a.say && Math.random() < 0.55 ? rnd(0.4, 1.6) : -1;
   };
 
@@ -393,7 +408,7 @@
     this.away = false; this.leaving = false; this.g = null; this.act = null;
     this.el.style.display = ""; this.el.style.opacity = 1;
     if(this.w.zone === "ledge"){ this.pop = { t: 0, dir: 1 }; return; }
-    this.x = side < 0 ? -this.wd * 0.7 : W + this.wd * 0.7; this.dir = -side;
+    this.x = side < 0 ? -this.wd * 0.7 : W + this.wd * 0.7; this.dir = -side; this.fc = this.dir; this.spd = 0;
     if(gagName){ this.gag(gagName); return; }
     var mv = moveAct(this); if(mv) this.begin(mv);
   };
@@ -440,8 +455,10 @@
       var W2 = this.w.W, tx = st.walkTo === "off" ? (this.x < W2 / 2 ? -this.wd * 0.8 : W2 + this.wd * 0.8) : this.gagSpot;
       if(st.walkTo === "off" && this.offTo == null) this.offTo = tx;
       if(st.walkTo === "off") tx = this.offTo;
-      var dd = tx - this.x, vv = st.walkTo === "off" ? 0.42 * H * dt : this.stride(0.42 * H, dd, dt);
-      this.dir = dd >= 0 ? 1 : -1; flip = this.dir;
+      var dd = tx - this.x;
+      if(Math.abs(dd) > 1) this.dir = dd > 0 ? 1 : -1; flip = this.dir;
+      /* turn round on the spot first, then walk (never backwards) */
+      var vv = this.fc != null && this.fc * this.dir < 0.6 ? (this.spd = 0) : st.walkTo === "off" ? 0.42 * H * dt : this.stride(0.42 * H, dd, dt);
       if(Math.abs(dd) <= vv){ this.x = tx; arrived = true; } else this.x += this.dir * vv;
     }
     if(st.ladder) this.w.ladder(this, st.ladder, u);
@@ -493,7 +510,11 @@
     /* travel */
     var done = false, H = this.h;
     if(a.travel){
-      var d = this.to - this.x, v = this.leaving ? vmax * dt : this.stride(vmax, d, dt);
+      var d = this.to - this.x;
+      if(Math.abs(d) > 1) this.dir = d > 0 ? 1 : -1;      /* never walks backwards, whatever turned it */
+      var turning = this.fc != null && this.fc * this.dir < 0.6;
+      var v = turning ? 0 : this.leaving ? vmax * dt : this.stride(vmax, d, dt);
+      if(turning) this.spd = 0;
       if(Math.abs(d) <= v){ this.x = this.to; done = true; } else this.x += (d > 0 ? 1 : -1) * v;
     } else if(this.actT >= this.dur) done = true;
     /* motion: bob on the frame beat, sway, squash and stretch, hops */
@@ -634,7 +655,7 @@
   /* when one finishes, sometimes another reacts, so they seem to notice each other */
   World.prototype.after = function(b){
     var g;
-    if(b.name === "guitar" && b.lastAct === "walk" && !recent(b, "play") && Math.random() < 0.55){ b.begin("play"); b.hist.push("play"); this.join("dancer", b); return; }
+    if(b.name === "guitar" && b.lastAct === "walk" && !recent(b, "play") && Math.random() < 0.55){ b.begin("play"); (b.hist || (b.hist = [])).push("play"); this.join("dancer", b); return; }
     if(b.name === "guitar" && b.lastAct === "play" && !recent(b, "bow") && Math.random() < 0.4){ b.begin("bow"); var s = this.get("stout"); if(s && !s.away && !s.leaving && s.act !== "walk") s.begin("cheers"); return; }
     if(b.name === "skater" && b.lastAct === "ride" && Math.random() < 0.45){ b.exit(); return; }
     if(b.name === "skater" && Math.random() < 0.3){ var c = this.get("cowboy"); if(c && !c.away && !c.leaving && c.act !== "walk") c.begin("tip"); }
@@ -676,8 +697,9 @@
     for(var w = 0; w < worlds.length; w++) for(var n in map) if(map.hasOwnProperty(n)){
       var b = worlds[w].get(n);
       if(b && b !== src && !b.g && !b.away && !b.leaving && b.act !== "ride" && !(b.name === "chef" && !b.atGrill)){
-        if(map[n] !== "walk") b.begin(map[n]);
-        if(b.rep[map[n]] && worlds[w] === this && !b.rep.anchored) b.dir = src.x > b.x ? 1 : -1;
+        if(map[n] === "walk"){ if(!(b.a && b.a.travel) && moveAct(b)) b.begin(moveAct(b), { to: src.x + (src.x > b.x ? -1 : 1) * src.wd * 1.2 }); continue; }
+        b.begin(map[n]);
+        if(b.rep[map[n]] && worlds[w] === this && !b.rep.anchored && !(b.a && b.a.travel)) b.dir = src.x > b.x ? 1 : -1;
       }
     }
   };
@@ -813,7 +835,7 @@
     },
     running: function(){ return worlds.length > 0; },
     /* for testing: what everyone is doing right now */
-    peek: function(){ var o = [], i, j, b; for(i = 0; i < worlds.length; i++) for(j = 0; j < worlds[i].buddies.length; j++){ b = worlds[i].buddies[j]; o.push([b.name, b.away ? "-" : (b.act || "?"), b.frame, Math.round(b.x)]); } return o; },
+    peek: function(){ var o = [], i, j, b; for(i = 0; i < worlds.length; i++) for(j = 0; j < worlds[i].buddies.length; j++){ b = worlds[i].buddies[j]; o.push([b.name, b.away ? "-" : (b.act || "?"), b.frame, Math.round(b.x), b.g || (b.a && b.a.travel) ? (b.fc != null ? (b.fc < 0 ? -1 : 1) : b.dir) : 0, +(b.fc || 0).toFixed(2), b.dir, Math.round(b.to || 0), +(b.spd || 0).toFixed(1), !!b.leaving, !!b.returning]); } return o; },
     /* for testing: drive time by hand (recording) and force an act */
     manual: function(on){ if(on && raf){ cancelFrame(raf); raf = null; } },
     step: function(dt){ for(var i = 0; i < worlds.length; i++) worlds[i].tick(dt); },
