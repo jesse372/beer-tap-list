@@ -838,6 +838,8 @@
   /* ---- Celts Dolby (Jesse 12-13): painted Celtic scene, stone sign, carved tower, lightning ---- */
   body.theme-art .nb-hop,body.theme-art .nb-vignette,body.theme-art .nb-logo,body.theme-art .nb-logo-halo,body.theme-art .nb-logo-surgehalo{display:none}
   body.theme-art .nb-tower > img{-webkit-filter:none;filter:none;object-fit:contain}
+  /* painted scenes keep their top (the sign) on wide screens: any crop comes off the bottom */
+  body.theme-art .nb-bgimg{object-position:50% 0}
   body.style-new.theme-art #nbtitle img.dsign{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;mix-blend-mode:normal}
   body.style-new.theme-art #nbtitle:before{display:none}
   body.style-new.theme-dolby #nbtitle,body.style-new.theme-fish #nbtitle{width:calc(41 * var(--u));height:calc(17 * var(--u));margin-left:calc(-20.5 * var(--u));top:calc(.6 * var(--u))}
@@ -1063,8 +1065,8 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/chars/cast.js?v=20261213-183131"></script>
-<script src="characters.js?v=20261213-183131"></script>
+<script src="buddies/chars/cast.js?v=20261213-204748"></script>
+<script src="characters.js?v=20261213-204748"></script>
 <script>
 (function(){
   "use strict";
@@ -1222,7 +1224,7 @@
   /* the animated scene styles: "new" = the Bar, "dark" = the Dark bar; anything else is Classic */
   /* painted-art styles built on the Dark layout: their own background, sign, tower and cast (zone prefix) */
   var THEMES = {
-    dolby: { bg: "dolby-bg.jpg", tower: "dolby-tower.webp", sign: "dolby-sign.webp", z: "c", flash: "lightning" },
+    dolby: { bg: "dolby-bg.jpg", tower: "dolby-tower.webp", sign: "", baked: true, z: "c", flash: "lightning" },  /* sign painted into the background, on its scroll */
     fish:  { bg: "fish-bg.jpg",  tower: "fish-tower.webp",  sign: "fish-sign.webp",  z: "f", flash: "lightning" },
     hell:  { bg: "hell-bg.jpg",  tower: "hell-tower.webp",  sign: "", z: "h", flash: "lava", lamp: "hell-brazier.webp" },
     xmas:  { bg: "xmas-bg.jpg",  tower: "xmas-tower.webp",  sign: "xmas-sign.webp", z: "x", flash: "snow" }
@@ -1505,7 +1507,7 @@
       t0.setAttribute("data-name", name + "|" + data.tvStyle);
       var words = name.split(/\s+/), w1 = words.shift() || "", w2 = words.join(" ");
       var spans = function(txt){ var o = "", c; for(var li = 0; li < txt.length; li++){ c = txt.charAt(li); o += c === " " ? " " : '<span class="nl">' + esc(c) + '</span>'; } return o; };
-      t0.innerHTML = artTheme() && artTheme().sign ? '<img class="dsign" alt="" src="buddies/' + artTheme().sign + '">' : neonSign();
+      t0.innerHTML = artTheme() && artTheme().baked ? "" : artTheme() && artTheme().sign ? '<img class="dsign" alt="" src="buddies/' + artTheme().sign + '">' : neonSign();
     }
     el("nbsub").textContent = "On tap \u00b7 today\u2019s craft beers";
   }
@@ -2037,7 +2039,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261213-183140";
+  var BUILD = "20261213-204758";
 
   (function(){
     function check(){
