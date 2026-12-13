@@ -32,7 +32,7 @@
     if(loading || !LOADQ.length) return;
     loading = true;
     var k = LOADQ.shift(), i = k.indexOf("-"), c = k.slice(0, i), f = k.slice(i + 1), im = new Image();
-    im.onload = im.onerror = function(){ LOADED[k] = 1; setTimeout(function(){ loading = false; pump(); }, 90); };
+    im.onload = im.onerror = function(){ LOADED[k] = 1; setTimeout(function(){ loading = false; pump(); }, 40); };
     im.src = src(c, f);
   }
   function src(c, f){ return BASE + c + "-" + f + ".webp?v=" + (CAST[c] ? CAST[c].v : 1); }
@@ -268,6 +268,15 @@
         if((n2 === n + 1 || (n === 4 && n2 === 1)) && has(ch, m[1] + "b" + n)) out.push(m[1] + "b" + n);
       }
       if(out.length > a.seq.length){ a.fps = a.fps * out.length / a.seq.length; a.seq = out; }
+      /* computer in-betweens (interp/tween_all.py): a halfway frame "tw_<a>_<b>" between every pair the move
+         steps through, so it moves through the positions instead of fading between paintings (Jesse 12-13) */
+      var tw = [], j, nx;
+      for(j = 0; j < a.seq.length; j++){
+        tw.push(a.seq[j]);
+        nx = j + 1 < a.seq.length ? a.seq[j + 1] : (a.once ? null : a.seq[0]);
+        if(nx && nx !== a.seq[j] && has(ch, "tw_" + a.seq[j] + "_" + nx)) tw.push("tw_" + a.seq[j] + "_" + nx);
+      }
+      if(tw.length > a.seq.length){ a.fps = a.fps * tw.length / a.seq.length; a.seq = tw; }
       a.ib = true;
     }
   })();
@@ -1029,8 +1038,15 @@
     for(c in CAST) if(CAST.hasOwnProperty(c) && ACTS[c] && ACTS[c].zone === zone) cs.push(c);
     for(i = 0; i < cs.length; i++){ want(cs[i], "base"); if(cs[i] === "chef") want("chef", "nogrill"); }
     for(i = 0; i < cs.length; i++) for(var w = 1; w <= 4; w++) want(cs[i], "walk" + w);
-    for(i = 0; i < cs.length; i++){ lists[cs[i]] = []; for(f in CAST[cs[i]].frames) if(CAST[cs[i]].frames.hasOwnProperty(f)) lists[cs[i]].push(f); }
-    while(more){ more = false; for(i = 0; i < cs.length; i++){ var l = lists[cs[i]]; if(l.length){ want(cs[i], l.shift()); more = true; } } }
+    /* whole moves at a time, characters taking turns, so everyone has something to do within seconds */
+    for(i = 0; i < cs.length; i++){
+      var r = ACTS[cs[i]], acts = [], k;
+      for(k in r) if(r.hasOwnProperty(k) && r[k] && (r[k].seq || r[k].shuffle)) acts.push(r[k].seq || r[k].shuffle);
+      acts.sort(function(){ return Math.random() - 0.5; });
+      var rest = []; for(f in CAST[cs[i]].frames) if(CAST[cs[i]].frames.hasOwnProperty(f)) rest.push([f]);
+      lists[cs[i]] = acts.concat(rest);
+    }
+    while(more){ more = false; for(i = 0; i < cs.length; i++){ var l = lists[cs[i]]; if(l.length){ var grp = l.shift(); for(var q = 0; q < grp.length; q++) want(cs[i], grp[q]); more = true; } } }
   }
   function frame(){
     raf = reqFrame(frame);
