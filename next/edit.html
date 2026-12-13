@@ -980,7 +980,7 @@ body.ak a{color:inherit;text-decoration:none}
     <button class="btn-ghost" id="print-m">Print menu</button>
   </div>
   <h2>Screen</h2>
-  <div class="card tvstylecard">
+  <div class="card tvstylecard" id="tvstylecard" hidden>
     <div class="tvstylehead"><strong>TV style</strong>
       <div class="hint">Bar, Dark and Celts Dolby are animated boards with the beer buddies. Classic is the original.</div></div>
     <div class="segs" id="tvStyle" role="radiogroup" aria-label="TV style">
@@ -2265,6 +2265,14 @@ body.ak a{color:inherit;text-decoration:none}
       bs[k].classList.toggle("on", on); bs[k].setAttribute("aria-checked", on ? "true" : "false");
     }
   }
+  /* The TV styles are a surprise (Jesse 12-13): hidden unless this device was opened once with
+     edit.html?styles=on (remembered on this device only); ?styles=off hides them again. */
+  (function(){
+    var m = /[?&]styles=(on|off)\b/.exec(location.search || "");
+    try { if(m) { if(m[1] === "on") localStorage.setItem("tapedit.styles", "1"); else localStorage.removeItem("tapedit.styles"); } } catch(e){}
+    var on = false; try { on = localStorage.getItem("tapedit.styles") === "1"; } catch(e){}
+    var c = $("tvstylecard"); if(c) c.hidden = !on;
+  })();
   $("tvStyle").addEventListener("click", function(e){
     var b = e.target.closest(".seg"); if(!b) return;
     /* Classic is the default, so it is stored as no setting at all: picking New then
