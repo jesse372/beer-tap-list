@@ -27,7 +27,11 @@
      and a move is only picked once all its pictures have arrived */
   var LOADED = {}, LOADQ = [], loading = false;
   function ready(c, f){ return has(c, f) && !!LOADED[c + "-" + f]; }
-  function want(c, f){ var k = c + "-" + f; if(!has(c, f) || LOADED[k] || LOADQ.indexOf(k) !== -1) return; LOADQ.push(k); pump(); }
+  function want(c, f, first){
+    var k = c + "-" + f; if(!has(c, f) || LOADED[k]) return;
+    var at = LOADQ.indexOf(k); if(at !== -1){ if(!first) return; LOADQ.splice(at, 1); }
+    if(first) LOADQ.unshift(k); else LOADQ.push(k); pump();
+  }
   function pump(){
     if(loading || !LOADQ.length) return;
     loading = true;
@@ -528,7 +532,8 @@
     if(this.w.zone === "ledge"){ this.pop = { t: 0, dir: 1 }; return; }
     this.x = side < 0 ? -this.wd * 0.7 : W + this.wd * 0.7; this.dir = -side; this.fc = this.dir; this.spd = 0;
     if(gagName){ this.gag(gagName); return; }
-    var mv = moveAct(this); if(mv) this.begin(mv);
+    var mv = moveAct(this);
+    if(mv) this.begin(mv); else { this.goAway(); this.awayT = 3; }      /* can't walk on yet: try again shortly */
   };
   Buddy.prototype.exit = function(){
     if(this.g || this.away || this.leaving) return;
@@ -615,7 +620,11 @@
     }
     if(this.g){ this.tickGag(dt); return; }
     if(!this.act) this.choose();
-    if(!this.act || !this.a) return;                 /* pictures still arriving: stay put for now */
+    if(!this.act || !this.a){                        /* pictures still arriving: stand in place for now */
+      this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + this.w.floor.toFixed(1) + "px,0)";
+      var f0 = this.dir < 0 ? -1 : 1; this.inner.style.transform = this.inner.style.webkitTransform = "scale(" + f0 + ",1)";
+      return;
+    }
     var a = this.a, vmax = a.travel ? a.travel * this.h : 0;
     this.actT += dt; this.fT += dt * (a.travel ? Math.max(0.45, (this.spd || 0) / vmax) : 1);
     /* next painted frame: loops hold each pose a slightly different time, so they never tick like a metronome */
@@ -708,7 +717,8 @@
     this.dirT -= dt; if(this.dirT > 0) return; this.dirT = rnd(1.2, 3);
     if(here.length < this.target || (this.churnT <= 0 && here.length <= this.target)){
       var ready = [];
-      for(i = 0; i < this.buddies.length; i++) if(this.buddies[i].away && this.buddies[i].awayT <= 0) ready.push(this.buddies[i]);
+      /* only someone who can actually walk on (walk pictures arrived) - otherwise they'd sit just off-screen */
+      for(i = 0; i < this.buddies.length; i++) if(this.buddies[i].away && this.buddies[i].awayT <= 0 && (this.zone === "ledge" || moveAct(this.buddies[i]))) ready.push(this.buddies[i]);
       if(ready.length && this.visible() < (this.zone === "ledge" ? 2 : 4)){ pick(ready).enter(); if(this.churnT <= 0 && here.length >= this.target) this.sendOff(); return; }
     }
     if(here.length > this.target || this.churnT <= 0){ this.sendOff(); }
@@ -1036,7 +1046,7 @@
     if(preloaded[zone]) return; preloaded[zone] = true;
     var cs = [], c, f, lists = {}, more = true, i;
     for(c in CAST) if(CAST.hasOwnProperty(c) && ACTS[c] && ACTS[c].zone === zone) cs.push(c);
-    for(i = 0; i < cs.length; i++){ want(cs[i], "base"); if(cs[i] === "chef") want("chef", "nogrill"); }
+    for(i = cs.length - 1; i >= 0; i--){ want(cs[i], "base", true); if(cs[i] === "chef") want("chef", "nogrill", true); }
     for(i = 0; i < cs.length; i++) for(var w = 1; w <= 4; w++) want(cs[i], "walk" + w);
     /* whole moves at a time, characters taking turns, so everyone has something to do within seconds */
     for(i = 0; i < cs.length; i++){
