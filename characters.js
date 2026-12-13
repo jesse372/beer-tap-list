@@ -141,6 +141,8 @@
   /* ---- the DARK style: five characters in fixed spots, lots of different actions each.
      sheet(prefix, frame order) -> ["swig1", "swig2", ...]; every act is a 4-frame painted sheet. */
   function S(p, order){ var out = [], i; for(i = 0; i < order.length; i++) out.push(order[i] === 0 ? "base" : p + order[i]); return out; }
+  /* a painted frame followed by its in-between: strum1, strumb1, strum2, strumb2 ... */
+  function IB(p, order){ var out = [], i; for(i = 0; i < order.length; i++){ out.push(p + order[i]); out.push(p + "b" + order[i]); } return out; }
   var IDLE = { w: 1.5, dur: [2, 4], fps: 1, seq: ["base"], bob: 0.006, sway: 1 };
   ACTS.dbottle = { zone: "dledge", fixed: true, slot: 0.17, scale: 0.86, idle: IDLE,
     swig:    { w: 4, dur: [4, 4], fps: 1.6, once: true, seq: S("swig", [1, 2, 2, 3, 4, 4, 0]) },
@@ -150,19 +152,20 @@
     balance: { w: 1, dur: [4.4, 4.4], fps: 1.6, once: true, seq: S("balance", [1, 1, 2, 2, 3, 4, 4, 0]), say: ["Watch this!", "Nailed it!"] } };
   ACTS.dcowboy = { zone: "dledge", fixed: true, slot: 0.84, scale: 1.0, idle: IDLE,
     thumbs:  { w: 3, dur: [3.6, 3.6], fps: 1.6, once: true, seq: S("thumbs", [1, 1, 2, 3, 3, 4, 0]), say: ["Howdy!", "Lookin' good, partner.", "Fine brew."] },
-    chew:    { w: 4, dur: [4, 8], fps: 1.4, seq: S("chew", [1, 2, 1, 2, 3, 3, 4]) },
+    chew:    { w: 4, dur: [4, 8], fps: 2.6, seq: IB("chew", [1, 2, 1, 2, 3, 4]) },
     harmonica:{ w: 3, dur: [5, 8], fps: 2.2, seq: S("harmonica", [1, 2, 1, 2, 3, 3, 1, 2, 4]), fx: "notes" },
     lasso:   { w: 2, dur: [4, 6], fps: 3, seq: S("lasso", [1, 2, 3, 2, 3, 4]), say: ["Yee-haw!", "Giddy up!"] },
     doze:    { w: 1, dur: [5.6, 5.6], fps: 1, once: true, seq: S("doze", [1, 2, 2, 2, 3, 4, 0]), fx: "zzz" } };
   ACTS.dguitar = { zone: "dfloor", fixed: true, slot: 0.12, scale: 0.8, idle: IDLE,
-    strum:   { w: 5, dur: [6, 11], fps: 2.4, seq: S("strum", [1, 2, 1, 2, 3, 3, 4]), fx: "notes" },
+    /* 8-frame cycles (painted in-betweens "strumb1-4"), the most-seen moves, so they flow (Jesse 12-13) */
+    strum:   { w: 5, dur: [6, 11], fps: 4.8, seq: IB("strum", [1, 2, 1, 2, 3, 4]), fx: "notes" },
     shred:   { w: 3, dur: [4, 6], fps: 4.5, seq: S("shred", [1, 2, 1, 2, 3, 3, 4, 4]), fx: "notes", say: ["ROCK ON!", "Shred it!", "Encore!"] },
     sing:    { w: 3, dur: [5, 8], fps: 1.8, seq: S("sing", [1, 2, 2, 3, 1, 4]), fx: "notes", say: ["This one's for the brewers!", "Sing along!"] },
     shades:  { w: 2, dur: [3.6, 3.6], fps: 1.5, once: true, seq: S("shades", [1, 2, 2, 3, 4, 0]), say: ["Hey there.", "Too cool."] },
     snap:    { w: 1, dur: [4, 4], fps: 1.6, once: true, seq: S("snap", [1, 1, 2, 3, 3, 4, 0]), say: ["TWANG!", "...unplugged set it is."] } };
   ACTS.dchef = { zone: "dfloor", fixed: true, slot: 0.4, scale: 1.02, idle: { w: 1, dur: [2, 4], fps: 1, seq: ["base"], fx: "smoke", bob: 0.006 },
     flip:    { w: 4, dur: [3.4, 3.4], fps: 2.2, once: true, seq: S("flip", [1, 2, 2, 3, 4, 0]), fx: "smoke", say: ["Burgers up!", "Watch the flip!"] },
-    sizzle:  { w: 4, dur: [5, 8], fps: 1.8, seq: S("sizzle", [1, 1, 2, 2, 3, 4]), fx: "smoke", say: ["Sizzle sizzle!", "Nearly done...", "Who wants a burger?"] },
+    sizzle:  { w: 4, dur: [5, 8], fps: 3.4, seq: IB("sizzle", [1, 2, 3, 4]), fx: "smoke", say: ["Sizzle sizzle!", "Nearly done...", "Who wants a burger?"] },
     taste:   { w: 2, dur: [4, 4], fps: 1.6, once: true, seq: S("taste", [1, 2, 3, 3, 4, 0]), fx: "smoke", say: ["HOT HOT HOT!", "Chef's kiss!"] },
     dance:   { w: 2, dur: [4, 6], fps: 2.6, seq: S("dance", [1, 2, 3, 2, 4]), fx: "smoke" },
     flare:   { w: 1, dur: [5, 5], fps: 1.4, once: true, seq: S("flare", [1, 2, 2, 3, 3, 4, 0]), fxOn: { flare2: "flame", flare3: "soot" }, say: ["AAARGH!", "Extra crispy!"] } };
@@ -346,6 +349,15 @@
     return 1 + 0.03 * Math.sin(Math.PI * this.popT / 0.3);
   };
 
+  /* the time of day sets the mood: sleepy late at night, a party from Friday 5 pm */
+  var SLEEPY = /doze|snooze|nap|yawn/, LIVELY = /dance|shred|drum|toast|floss|disco|jig|airguitar|heelclick|crowd|cheers|bronco|linedance|juggle|boots/;
+  function moodOf(k){
+    var d = new Date(), h = d.getHours(), wd = d.getDay();
+    var late = h >= 22 || h < 6, party = (wd === 5 && h >= 17) || (wd === 6 && h >= 12) || (wd === 0 && h >= 12 && h < 19);
+    if(SLEEPY.test(k)) return late ? 3 : party ? 0.3 : 1;
+    if(LIVELY.test(k)) return party ? 2.2 : late ? 0.6 : 1;
+    return 1;
+  }
   Buddy.prototype.choose = function(){
     var rep = this.rep, names = [], total = 0, k, i, r, hist = this.hist || (this.hist = []), seen = this.seen || (this.seen = {}), n = 0;
     for(k in rep) if(rep.hasOwnProperty(k) && usable(this, k)) n++;
@@ -354,6 +366,7 @@
       if(hist.indexOf(k) !== -1 && k !== "walk") continue;
       /* flatter odds (the old favourites hogged the screen), boosted for acts not seen in a while */
       var wgt = k === "walk" || k === "back" || k === "leave" ? rep[k].w : (1 + rep[k].w * 0.35) * (1 + Math.min(2, (this.t - (seen[k] != null ? seen[k] : -999)) / 60));
+      wgt *= moodOf(k);
       if(k === "back") wgt += Math.min(6, Math.max(0, (this.awayFor || 0) - 20) / 10);     /* the longer he's away, the likelier he heads back */
       names.push(k); total += wgt; rep[k]._w = wgt;
     }
@@ -510,6 +523,7 @@
 
   Buddy.prototype.tick = function(dt){
     this.t += dt;
+    if(this.pend){ this.pend.t -= dt; if(this.pend.t <= 0){ var pa = this.pend.act; this.pend = null; if(free(this)){ this.begin(pa); (this.hist || (this.hist = [])).push(pa); } } }
     this.stepFade(dt);
     if(this.pop){
       /* on the beam: rise up from behind it, or sink down behind it */
@@ -577,7 +591,7 @@
   /* ------------------------------------------------------------ the stage --- */
   function World(stage, opts){
     this.stage = stage; this.zone = (opts && opts.zone) || "floor";
-    this.buddies = []; this.parts = []; this.party = rnd(45, 75);
+    this.buddies = []; this.parts = []; this.party = rnd(120, 240);
     this.gagT = this.zone === "floor" ? rnd(14, 24) : rnd(45, 70); this.deck = [];
     this.target = this.rollTarget(); this.targetT = rnd(35, 80); this.dirT = 1.5; this.churnT = rnd(18, 35);
     this.measure();
@@ -678,8 +692,41 @@
   /* has it done this act in its last few turns? (scripted reactions respect the no-repeat memory too) */
   function recent(b, act){ var h = b.hist || [], i; for(i = Math.max(0, h.length - 3); i < h.length; i++) if(h[i] === act) return true; return false; }
   /* when one finishes, sometimes another reacts, so they seem to notice each other */
+  /* Dark (Jesse 12-13): when one finishes something, a neighbour or two reacts with a pose they
+     already have: applause after a song, laughing at the chef's flare, toasting each other back */
+  var SONG = [["dlounge", "toast2"], ["dbottle", "toast"], ["dcowboy", "boots2"], ["dchef", "dance"], ["dlounge", "wave2"], ["dcowboy", "thumbs"]];
+  var DREACT = {
+    "dguitar:strum": SONG, "dguitar:shred": SONG, "dguitar:sing": SONG, "dguitar:ballad2": SONG, "dguitar:request2": SONG,
+    "dguitar:snap": [["dlounge", "laugh"], ["dbottle", "kick"]],
+    "dchef:flare": [["dlounge", "laugh"], ["dbottle", "kick"], ["dcowboy", "scout2"]],
+    "dchef:juggle2": [["dcowboy", "thumbs"], ["dlounge", "wave2"], ["dbottle", "wave2"]],
+    "dchef:stack2": [["dcowboy", "scout2"], ["dbottle", "wave2"]],
+    "dchef:smoke2": [["dlounge", "laugh"]],
+    "dbottle:toast": [["dlounge", "toast2"], ["dcowboy", "thumbs"]],
+    "dlounge:toast2": [["dbottle", "toast"]],
+    "dlounge:selfie": [["dbottle", "wave2"], ["dcowboy", "tip2"]],
+    "dlounge:tip": [["dbottle", "kick"], ["dguitar", "shades"]],
+    "dcowboy:tip2": [["dlounge", "wave2"]],
+    "dcowboy:harmonica": [["dguitar", "drum2"], ["dbottle", "tune2"]],
+    "dbottle:balance": [["dcowboy", "thumbs"], ["dlounge", "laugh"]],
+    "dbottle:tune2": [["dcowboy", "boots2"]]
+  };
+  function anyone(name){ for(var i = 0; i < worlds.length; i++){ var b = worlds[i].get(name); if(b) return b; } return null; }
+  /* can this one drop what it's doing to react? (never mid-gag, never mid-story) */
+  function free(b){ return b && !b.g && !b.away && (!b.a || !b.a.once || b.actT > b.dur * 0.8 || b.act === "idle"); }
+  function darkReact(b){
+    var list = DREACT[b.name + ":" + b.lastAct]; if(!list || Math.random() > 0.75) return;
+    var order = list.slice().sort(function(){ return Math.random() - 0.5; }), n = Math.random() < 0.4 ? 2 : 1, used = {};
+    for(var i = 0; i < order.length && n > 0; i++){
+      var r = anyone(order[i][0]), act = order[i][1];
+      if(!r || r === b || used[r.name] || !free(r) || !usable(r, act) || recent(r, act)) continue;
+      used[r.name] = 1; n--;
+      r.pend = { act: act, t: rnd(0.15, 0.9) };            /* a beat later, like they noticed */
+    }
+  }
   World.prototype.after = function(b){
     var g;
+    if(b.rep.fixed){ darkReact(b); return; }
     if(b.name === "guitar" && b.lastAct === "walk" && !recent(b, "play") && Math.random() < 0.55){ b.begin("play"); (b.hist || (b.hist = [])).push("play"); this.join("dancer", b); return; }
     if(b.name === "guitar" && b.lastAct === "play" && !recent(b, "bow") && Math.random() < 0.4){ b.begin("bow"); var s = this.get("stout"); if(s && !s.away && !s.leaving && s.act !== "walk") s.begin("cheers"); return; }
     if(b.name === "skater" && b.lastAct === "ride" && Math.random() < 0.45){ b.exit(); return; }
@@ -731,7 +778,13 @@
   World.prototype.get = function(n){ for(var i = 0; i < this.buddies.length; i++) if(this.buddies[i].name === n) return this.buddies[i]; return null; };
 
   /* speech bubbles + effects are plain DOM moved with transforms */
-  World.prototype.say = function(b, text){
+  var BEERS = [];
+  var BEERLINES = ["That {b} is going fast!", "Who's trying the {b}?", "Another {b}, please!", "{b}? Yes please.",
+                   "Cheers to the {b}!", "Have you tried the {b}?", "{b} for me!", "Mmm, {b}..."];
+  function beerLine(){ return BEERS.length ? pick(BEERLINES).replace("{b}", pick(BEERS)) : null; }
+  World.prototype.say = function(b, text, keep){
+    /* now and then they talk about what's actually on tap */
+    if(!keep && text && text.charAt(0) !== "*" && BEERS.length && Math.random() < 0.28) text = beerLine() || text;
     var d = document.createElement("div"); d.className = "bb2-say"; d.textContent = text;
     this.stage.appendChild(d);
     this.parts.push({ el: d, t: 0, life: 2.6, follow: b, kind: "say" });
@@ -814,7 +867,7 @@
     this.party -= dt;
     var hereNow = this.here();
     if(this.party <= 0 && this.zone === "floor" && hereNow.length){
-      this.party = rnd(60, 100);
+      this.party = rnd(240, 420);
       for(i = 0; i < hereNow.length; i++){
         var c = hereNow[i], r = c.rep, best = c.name === "chef" ? (c.atGrill ? "dance" : (usable(c, "jig") ? "jig" : null)) :
               r.dance ? "dance" : r.play ? "play" : r.lasso ? "lasso" : r.cheers ? "cheers" : null;
@@ -827,6 +880,36 @@
 
   /* ------------------------------------------------------------ the loop --- */
   var worlds = [], raf = null, last = 0;
+  /* every 10-15 minutes the whole Dark crew does something together (rare on purpose, so it's
+     an event); a new beer on the board gets a cheer within seconds */
+  var GROUPS = {
+    toast:     { acts: { dbottle: "toast", dlounge: "toast2", dcowboy: "thumbs", dguitar: "request2", dchef: "flip" },
+                 lines: ["Cheers to the brewers!", "To MadLad!", "Bottoms up, everyone!"] },
+    singalong: { acts: { dguitar: "ballad2", dbottle: "tune2", dcowboy: "harmonica", dchef: "dance", dlounge: "wave2" },
+                 lines: ["Everybody sing!", "One more chorus!"], fx: "notes" },
+    flare:     { acts: { dchef: "flare" }, lines: [] }
+  };
+  var groupT = rnd(240, 420), newBeers = [], newT = 0, lastGroup = "";
+  function crew(){ var o = [], i, j; for(i = 0; i < worlds.length; i++) for(j = 0; j < worlds[i].buddies.length; j++) if(worlds[i].buddies[j].rep.fixed) o.push(worlds[i].buddies[j]); return o; }
+  function group(name, line){
+    var G = GROUPS[name], c = crew(), i, k = 0, sayer = null;
+    for(i = 0; i < c.length; i++){
+      var b = c[i], act = G.acts[b.name];
+      if(!act || b.g || !usable(b, act)) continue;
+      b.pend = { act: act, t: 0.1 + 0.25 * k++ };           /* a quick ripple along the bar, not all at once */
+      if(G.fx) b.w.fx(G.fx, b);
+      if(!sayer || Math.random() < 0.4) sayer = b;
+    }
+    var text = line || (G.lines.length ? pick(G.lines) : null);
+    if(sayer && text) sayer.w.say(sayer, text, true);
+    lastGroup = name;
+  }
+  function scene(dt){
+    if(!crew().length) return;
+    if(newBeers.length){ newT -= dt; if(newT <= 0){ var nb = newBeers.shift(); group("toast", "New on tap: " + nb + "!"); newT = 25; } return; }
+    groupT -= dt;
+    if(groupT <= 0){ groupT = rnd(600, 900); group(pick(["toast", "toast", "singalong", "flare"])); }
+  }
   var reqFrame = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function(f){ return setTimeout(function(){ f(Date.now()); }, 16); };
   var cancelFrame = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || clearTimeout;
   /* fetch only the characters this board actually shows (a Fire TV has little memory to spare) */
@@ -836,12 +919,15 @@
     for(var c in CAST) if(CAST.hasOwnProperty(c) && ACTS[c] && ACTS[c].zone === zone)
       for(var f in CAST[c].frames) if(CAST[c].frames.hasOwnProperty(f)){ var im = new Image(); im.src = src(c, f); }
   }
-  function frame(now){
+  function frame(){
     raf = reqFrame(frame);
+    /* the page clock, not the frame timestamp: identical on a TV, and it keeps test recordings honest */
+    var now = window.performance && performance.now ? performance.now() : Date.now();
     if(!last) last = now;
     var dt = Math.min(0.06, (now - last) / 1000); last = now;
     if(document.hidden || dt <= 0) return;
     for(var i = 0; i < worlds.length; i++) worlds[i].tick(dt);
+    scene(dt);
   }
   function onResize(){ for(var i = 0; i < worlds.length; i++) worlds[i].measure(); }
   function find(stage){ for(var i = 0; i < worlds.length; i++) if(worlds[i].stage === stage) return worlds[i]; return null; }
@@ -863,7 +949,19 @@
     peek: function(){ var o = [], i, j, b; for(i = 0; i < worlds.length; i++) for(j = 0; j < worlds[i].buddies.length; j++){ b = worlds[i].buddies[j]; o.push([b.name, b.away ? "-" : (b.act || "?"), b.frame, Math.round(b.x), b.g || (b.a && b.a.travel) ? (b.fc != null ? (b.fc < 0 ? -1 : 1) : b.dir) : 0, +(b.fc || 0).toFixed(2), b.dir, Math.round(b.to || 0), +(b.spd || 0).toFixed(1), !!b.leaving, !!b.returning]); } return o; },
     /* for testing: drive time by hand (recording) and force an act */
     manual: function(on){ if(on && raf){ cancelFrame(raf); raf = null; } },
-    step: function(dt){ for(var i = 0; i < worlds.length; i++) worlds[i].tick(dt); },
+    step: function(dt){ for(var i = 0; i < worlds.length; i++) worlds[i].tick(dt); scene(dt); },
+    /* the board passes in what's on tap: used in speech bubbles, and a new beer gets a cheer */
+    beers: function(names){
+      var clean = [], i, n;
+      for(i = 0; i < (names || []).length; i++){ n = String(names[i] || "").trim(); if(n && n.length <= 22) clean.push(n); }
+      BEERS = clean;
+      var prev = null; try { prev = JSON.parse(localStorage.getItem("bb.beers") || "null"); } catch(e){}
+      try { localStorage.setItem("bb.beers", JSON.stringify(clean)); } catch(e){}
+      if(prev && prev.length) for(i = 0; i < clean.length; i++) if(prev.indexOf(clean[i]) === -1 && newBeers.indexOf(clean[i]) === -1) newBeers.push(clean[i]);
+      if(newBeers.length && newT <= 0) newT = 4;
+    },
+    group: function(name){ group(name); },
+    lastGroup: function(){ return lastGroup; },
     force: function(name, act){ for(var i = 0; i < worlds.length; i++){ var b = worlds[i].get(name); if(b){ if(GAGS[act]){ if(b.away) b.enter(act); else b.gag(act); } else { if(b.away) b.enter(); b.begin(act); } } } }
   };
 })();

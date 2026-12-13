@@ -764,6 +764,18 @@
     margin:calc(-15 * var(--u)) 0 0 calc(-15 * var(--u));border-radius:50%;
     background:radial-gradient(circle, rgba(255,186,90,.55) 0%, rgba(255,140,40,.16) 35%, rgba(255,130,30,0) 68%)}
   .nb-lamp .lit{position:absolute;left:0;top:0}
+  /* the lamps' warm light falling on the shelf characters below them, flickering with the lamp */
+  .nb-spill{position:absolute;top:calc(4 * var(--u));width:calc(34 * var(--u));height:calc(30 * var(--u));margin-left:calc(-17 * var(--u));
+    pointer-events:none;z-index:3;mix-blend-mode:screen;
+    background:radial-gradient(ellipse at 50% 30%, rgba(255,166,74,.20) 0%, rgba(255,140,50,.08) 40%, rgba(255,140,50,0) 70%)}
+  .nb-spill.f2{-webkit-animation:nbFlicker 7.3s linear infinite;animation:nbFlicker 7.3s linear infinite}
+  .nb-spill.f4{-webkit-animation:nbFlicker2 9.1s linear infinite;animation:nbFlicker2 9.1s linear infinite}
+  /* a hop cone now and then drifting down off the vines */
+  .nb-leaf{position:absolute;top:0;width:calc(2.6 * var(--u));pointer-events:none;z-index:1;opacity:0;
+    -webkit-transition:-webkit-transform 13s linear,opacity 1.5s linear;transition:transform 13s linear,opacity 1.5s linear}
+  .nb-leaf img{display:block;width:100%;-webkit-animation:nbSway 2.6s ease-in-out infinite alternate;animation:nbSway 2.6s ease-in-out infinite alternate}
+  @-webkit-keyframes nbSway{from{-webkit-transform:translateX(-1.4vh) rotate(-24deg)}to{-webkit-transform:translateX(1.4vh) rotate(22deg)}}
+  @keyframes nbSway{from{transform:translateX(-1.4vh) rotate(-24deg)}to{transform:translateX(1.4vh) rotate(22deg)}}
   .nb-lamp.f2 .halo,.nb-lamp.f2 .lit{-webkit-animation:nbFlicker 7.3s linear infinite;animation:nbFlicker 7.3s linear infinite}
   .nb-lamp.f4 .halo,.nb-lamp.f4 .lit{-webkit-animation:nbFlicker2 9.1s linear infinite;animation:nbFlicker2 9.1s linear infinite}
   body.theme-dark #nbtitle{color:#f1e4c8;text-shadow:0 calc(.5 * var(--u)) 0 #000,0 0 calc(1.4 * var(--u)) rgba(0,0,0,.8),0 0 calc(4 * var(--u)) rgba(255,140,40,.25)}
@@ -937,8 +949,8 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/chars/cast.js?v=20261213-134153"></script>
-<script src="characters.js?v=20261213-134153"></script>
+<script src="buddies/chars/cast.js?v=20261213-151620"></script>
+<script src="characters.js?v=20261213-151620"></script>
 <script>
 (function(){
   "use strict";
@@ -1190,7 +1202,8 @@
                  '<div class="nb-tower" id="nbtower"><img alt="" src="' + A + 'tower.webp"><div class="nb-logo-surgehalo"></div><div class="nb-logo-halo"></div>' +
                    '<div class="nb-logo" id="nblogo"></div></div>' +
                  '<div class="nb-lights" id="nblights"></div>' +
-                 '<div class="nb-ledge" id="nbledge"></div>';
+                 '<div class="nb-ledge" id="nbledge"></div>' +
+                 (dark ? '<div class="nb-spill f2" style="left:6.5%"></div><div class="nb-spill f4" style="left:93.5%"></div>' : '');
       sc.innerHTML = html;
       /* string lights: two swags across the top, bulbs hanging off them, each with its
          own flicker so they never pulse in step */
@@ -1216,6 +1229,23 @@
         });
         L.innerHTML = lamps;
       }
+      if(first) (function leaves(){
+        function one(){
+          setTimeout(one, (35 + Math.random() * 50) * 1000);
+          var sc2 = el("nbscene"); if(!sc2 || !isScene() || document.hidden) return;
+          var left = Math.random() < 0.5, x = left ? 2 + Math.random() * 9 : 89 + Math.random() * 9;
+          var d = document.createElement("div"); d.className = "nb-leaf"; d.style.left = x + "%";
+          d.style.webkitTransform = d.style.transform = "translate3d(0," + (window.innerHeight * 0.13) + "px,0)";
+          d.innerHTML = '<img alt="" src="buddies/hopcone.webp">';
+          sc2.appendChild(d);
+          void d.offsetWidth;
+          d.style.opacity = 0.9;
+          d.style.webkitTransform = d.style.transform = "translate3d(" + (left ? 1 : -1) * window.innerHeight * 0.06 + "px," + (window.innerHeight * 0.8) + "px,0) rotate(" + (left ? 160 : -160) + "deg)";
+          setTimeout(function(){ d.style.opacity = 0; }, 11000);
+          setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, 13500);
+        }
+        setTimeout(one, (20 + Math.random() * 25) * 1000);
+      })();
       if(first) (function neon(){
         /* a live neon sign: it flickers on piece by piece when the board starts, hums, and now and
            then a letter buzzes, BREWING drops out, a piece of the ring sputters or the lot stutters */
@@ -1552,6 +1582,9 @@
       if(t.status !== "coming" && t.status !== "kicked" && t.color) cols.push(t.color);
     });
     try {
+      var names = [];
+      (taps || []).forEach(function(t){ if(t.status !== "coming" && t.status !== "kicked" && t.name) names.push(t.name); });
+      if(B.beers) B.beers(names);
       B.start(el("buddies"), cols, { zone: dark ? "dfloor" : "floor" });
       if(el("nbledge")) B.start(el("nbledge"), cols.slice().reverse(), { zone: dark ? "dledge" : "ledge" });
     } catch(e){}
@@ -1739,6 +1772,14 @@
      change can be seen on the real board before anyone else sees it. The editor and
      the board are the same origin, so its draft is simply readable from here. */
   var PREVIEW   = /[?&]preview=1/.test(location.search || "");
+  /* ?style=dark | bar | classic: try a TV style on this one screen without publishing it
+     (Jesse 12-13: so the new look can be checked on a TV and stay a surprise) */
+  var FORCE_STYLE = (function(){ var m = /[?&]style=(dark|bar|classic)\b/i.exec(location.search || ""); return m ? m[1].toLowerCase() : ""; })();
+  function forceStyle(d){
+    if(!FORCE_STYLE || !d) return d;
+    if(FORCE_STYLE === "classic") delete d.tvStyle; else d.tvStyle = FORCE_STYLE === "bar" ? "new" : "dark";
+    return d;
+  }
   var DRAFT_KEY = "tapdraft.v1";
   function draftData(){
     try {
@@ -1763,7 +1804,7 @@
       /* Keep the last good list so a boot before the wifi is up still shows beers. */
       try { localStorage.setItem(CACHE_KEY, stamp); } catch(e){}
       if(stamp === lastStamp) return;      /* unchanged - don't restart the rotation */
-      lastStamp = stamp; data = json; render();
+      lastStamp = stamp; data = forceStyle(json); render();
       if(pollLevels) pollLevels();
     }
     function fail(){
@@ -1772,7 +1813,7 @@
       var cached = null;
       try { cached = localStorage.getItem(CACHE_KEY); } catch(e){}
       if(cached){
-        try { data = JSON.parse(cached); lastStamp = cached; render(); return; } catch(e){}
+        try { data = forceStyle(JSON.parse(cached)); lastStamp = cached; render(); return; } catch(e){}
       }
       data = FALLBACK; render();
     }
@@ -1839,7 +1880,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261213-134153";
+  var BUILD = "20261213-151620";
 
   (function(){
     function check(){
