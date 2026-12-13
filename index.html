@@ -577,6 +577,21 @@
   body.style-new.theme-dolby #histgag .hrow{border-bottom-color:#d9c79b}
   /* the doodle shower rains the style's own characters */
   .drop img{display:block;width:100%;height:auto}
+  /* A phone notification banner sliding down on the telly (Jesse 12-13) */
+  #notifgag{position:fixed;left:50%;top:0;z-index:9780;width:38vw;min-width:520px;margin-left:-19vw;display:none;
+    -webkit-transform:translateY(-140%);transform:translateY(-140%);-webkit-transition:-webkit-transform .55s cubic-bezier(.2,1.3,.4,1);transition:transform .55s cubic-bezier(.2,1.3,.4,1);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  #notifgag.on{display:block}
+  #notifgag.in{-webkit-transform:translateY(2.2vh);transform:translateY(2.2vh)}
+  #notifgag .nb{display:flex;gap:1.6vh;align-items:flex-start;background:rgba(246,246,248,.94);color:#111;border-radius:2.6vh;padding:1.8vh 2vh;
+    box-shadow:0 1.2vh 4vh rgba(0,0,0,.45)}
+  #notifgag .ni{flex:0 0 auto;width:5.4vh;height:5.4vh;border-radius:1.3vh;display:flex;align-items:center;justify-content:center;font-size:3.4vh;line-height:1}
+  #notifgag .nm{flex:1;min-width:0}
+  #notifgag .nh{display:flex;justify-content:space-between;font-size:1.7vh;color:#6b6b70;letter-spacing:.02em;margin-bottom:.4vh}
+  #notifgag .nt{font-weight:700;font-size:2.3vh;line-height:1.2}
+  #notifgag .nx{font-size:2.2vh;line-height:1.3;margin-top:.2vh}
+  body.style-new.theme-dark #notifgag .nb{background:rgba(38,38,42,.94);color:#f5f5f7}
+  body.style-new.theme-dark #notifgag .nh{color:#9a9aa0}
   /* The rotation picture, edge to edge. */
   #fullgag{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9770;display:none;background:#000}
   #fullgag.on{display:block}
@@ -1035,6 +1050,7 @@
 <div id="writegag" aria-hidden="true"></div>
 <div id="photogag" aria-hidden="true"></div>
 <div id="fullgag" aria-hidden="true"></div>
+<div id="notifgag" aria-hidden="true"></div>
 <div id="dimveil"></div>
 
 <video id="awake" muted loop playsinline webkit-playsinline preload="auto"
@@ -1047,8 +1063,8 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/chars/cast.js?v=20261213-181921"></script>
-<script src="characters.js?v=20261213-181921"></script>
+<script src="buddies/chars/cast.js?v=20261213-183131"></script>
+<script src="characters.js?v=20261213-183131"></script>
 <script>
 (function(){
   "use strict";
@@ -2021,7 +2037,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261213-181921";
+  var BUILD = "20261213-183131";
 
   (function(){
     function check(){
@@ -2488,7 +2504,42 @@
       img.src = SIGNAL_URL.replace(/laugh$/, "gagimg") + "?t=" + Date.now();
     }
 
-    var GAGS = [gagDoodles, gagHistory, gagStill, gagScribble, gagFullPhoto];
+    /* 9 - a phone notification slides down the telly. From the remote: {fx:"notify", from, msg};
+       in the rotation it picks a random one (some mention what's on tap). */
+    var NOTES = [
+      ["Messages", "#34c759", "\u{1F4AC}", "Mum", "Are you eating properly? Call me. x"],
+      ["Tinder", "#fd3a73", "\u{1F525}", "It's a match!", "You and {beer} liked each other \u{1F37A}"],
+      ["Bank", "#0a84ff", "\u{1F3E6}", "Unusual activity", "Your bar tab is looking... impressive."],
+      ["Fitness", "#ff2d55", "\u{2764}\u{FE0F}", "Great job!", "12 steps today. 9 of them to the fridge."],
+      ["Uber Eats", "#06c167", "\u{1F959}", "On its way", "Your 3am kebab is 4 minutes away. Again."],
+      ["Find My", "#30d158", "\u{1F4CD}", "Phone left behind", "Your phone was left at the bar. Again."],
+      ["Weather", "#64d2ff", "\u{2600}\u{FE0F}", "Forecast", "100% chance of beer o'clock."],
+      ["Keg Monitor", "#ff9f0a", "\u{1F6A8}", "{beer}", "I feel empty inside \u{1F614}"],
+      ["Calendar", "#ff3b30", "\u{1F4C5}", "Reminder", "Drink some water. LOL just kidding."],
+      ["Screen Time", "#5e5ce6", "\u{23F3}", "Weekly report", "You looked at the tap list 412 times this week."],
+      ["Messages", "#34c759", "\u{1F4AC}", "Unknown", "New phone who dis? \u{1F440}"],
+      ["Spotify", "#1db954", "\u{1F3B5}", "Your year in music", "Top song: the sound of a can opening."]
+    ];
+    function gagNotify(j){
+      var box = el("notifgag"); if(!box){ done(400); return; }
+      var pick = NOTES[Math.floor(Math.random() * NOTES.length)], beers = [];
+      ((data && data.taps) || []).forEach(function(t){ if(t.name && t.status !== "coming" && t.status !== "kicked" && t.name.length <= 24) beers.push(t.name); });
+      var beer = beers.length ? beers[Math.floor(Math.random() * beers.length)] : "The keg";
+      var app = pick[0], col = pick[1], ico = pick[2], title = pick[3], msg = pick[4];
+      if(j && (j.note || j.from)){ var n = j.note || j; app = "Messages"; col = "#34c759"; ico = "\u{1F4AC}"; title = String(n.from || "Unknown"); msg = String(n.msg || ""); }
+      title = title.replace("{beer}", beer); msg = msg.replace("{beer}", beer);
+      box.innerHTML = '<div class="nb"><div class="ni" style="background:' + col + '">' + ico + '</div><div class="nm">' +
+        '<div class="nh"><span>' + esc(app.toUpperCase()) + '</span><span>now</span></div>' +
+        '<div class="nt">' + esc(title) + '</div><div class="nx">' + esc(msg) + '</div></div></div>';
+      box.className = "on";
+      void box.offsetWidth;
+      box.className = "on in";
+      var secs = Math.max(4, Math.min(20, Number(j && j.secs) || 8));
+      setTimeout(function(){ box.className = "on"; }, secs * 1000);
+      setTimeout(function(){ box.className = ""; box.innerHTML = ""; }, secs * 1000 + 700);
+      done(secs * 1000 + 900);
+    }
+    var GAGS = [gagDoodles, gagHistory, gagStill, gagScribble, gagFullPhoto, gagNotify];
 
     /* What the last signal actually did on this screen. Rides along on the next
        poll (&r=...) so `wrangler tail` shows it — the only way to see inside a TV. */
@@ -2501,6 +2552,8 @@
       try {
         if(j && j.fx === "jumble"){
           gagJumble(j.secs);
+        } else if(j && j.fx === "notify"){
+          gagNotify(j);
         } else if(j && j.img){
           gagPhoto(j.t, j.secs, typeof j.text === "string" ? j.text.trim().slice(0, 40) : "");
         } else if(j && typeof j.text === "string" && j.text.trim()){
@@ -2522,6 +2575,7 @@
         var j = null;
         try { j = JSON.parse(x.responseText); } catch(e){ return; }
         if(!j) return;
+        if(j.quiet) return;                                /* service out of reads: ignore, never treat as new */
         if(lastSeen === null){ lastSeen = j.t; return; }   /* first read just syncs */
         if(j.t && j.t !== lastSeen){ lastSeen = j.t; runGag(j.n, j); }
       };

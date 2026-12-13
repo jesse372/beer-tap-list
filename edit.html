@@ -1322,6 +1322,41 @@ body.ak a{color:inherit;text-decoration:none}
     t.textContent = msg; t.classList.add("on");
     clearTimeout(akToast._t); akToast._t = setTimeout(function(){ t.classList.remove("on"); }, 3200);
   }
+  /* ---- phone alerts: a ping when the list is live on the TVs (Web Push via the service) ---- */
+  function alertsOK(){ return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  var swReg = null;
+  if(alertsOK()) navigator.serviceWorker.register("sw.js").then(function(r){
+    swReg = r;
+    /* already allowed on this phone: make sure the service still knows where to find it */
+    if(Notification.permission === "granted") subscribeAlerts(function(){});
+  }, function(){});
+  function b64ToBytes(b){ b = b.replace(/-/g, "+").replace(/_/g, "/"); while(b.length % 4) b += "="; var r = atob(b), o = new Uint8Array(r.length); for(var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
+  function subscribeAlerts(cb){
+    if(!swReg){ cb(false); return; }
+    var x = new XMLHttpRequest(); x.open("GET", WORKER_URL + "/push/key", true);
+    x.onload = function(){
+      var k = null; try { k = JSON.parse(x.responseText).key; } catch(e){}
+      if(!k){ cb(false); return; }
+      swReg.pushManager.getSubscription().then(function(old){
+        return old || swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(k) });
+      }).then(function(sub){
+        workerPost("/push/sub", { password: getPw(), sub: sub.toJSON() }, function(err, st){ cb(!err && st === 200); });
+      }, function(){ cb(false); });
+    };
+    x.onerror = function(){ cb(false); }; x.send();
+  }
+  function enableAlerts(){
+    Notification.requestPermission().then(function(p){
+      if(p !== "granted"){ akToast("Alerts are off. You can turn them on in Settings."); return; }
+      subscribeAlerts(function(ok){ akToast(ok ? "Alerts on. We'll ping you when the TVs update." : "Couldn't turn alerts on just now."); });
+    });
+  }
+  /* offered once per phone, right after a publish, when it's actually useful */
+  function offerAlerts(){
+    if(!alertsOK() || Notification.permission !== "default") return;
+    try { if(localStorage.getItem("tapedit.alertsAsked")) return; localStorage.setItem("tapedit.alertsAsked", "1"); } catch(e){ return; }
+    akAsk("Want a ping on this phone when your changes are live on the TVs?", "Turn on alerts", enableAlerts, { noLabel: "Not now" });
+  }
   function akAsk(msg, yesLabel, onYes, opts){
     opts = opts || {};
     var sh = document.getElementById("aksheet"), sc = document.getElementById("akscrim");
@@ -2937,6 +2972,7 @@ body.ak a{color:inherit;text-decoration:none}
           adoptPublished();
           setStatus("Published. The TV updates within a minute.", "ok");
           verifyPublished();
+          setTimeout(offerAlerts, 1500);
           return;
         }
         if(status === 401){
