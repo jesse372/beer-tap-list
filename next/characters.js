@@ -201,6 +201,24 @@
   ACTS.dlounge.mag2 = { w: 3, dur: [4.2, 4.2], fps: 1.2, once: true, seq: S("mag", [1, 2, 3, 4, 0]), say: ["Ha!"] };
   ACTS.dlounge.fan2 = { w: 3, dur: [3.6, 3.6], fps: 1.4, once: true, seq: S("fan", [1, 2, 3, 4, 0]), say: ["Phew, hot one."] };
   ACTS.dlounge.wave2 = { w: 3, dur: [3.3, 3.3], fps: 1.5, once: true, seq: S("wave", [1, 2, 3, 4, 0]), say: ["Hey there.", "Lookin' good."] };
+  /* in-between frames (Jesse 12-13 "smoother"): wherever a painted halfway pose "<move>b<n>" exists
+     (halfway from pose n to n+1; b4 = from 4 back to 1), slot it in and speed the frame rate up to
+     match, so the move takes the same time but flows instead of jumping between four poses */
+  (function(){
+    for(var ch in ACTS) if(ACTS.hasOwnProperty(ch) && ACTS[ch].fixed && CAST[ch]) for(var k in ACTS[ch]){
+      var a = ACTS[ch][k]; if(!a || !a.seq || a.ib) continue;
+      var out = [], i, m, m2;
+      for(i = 0; i < a.seq.length; i++){
+        out.push(a.seq[i]);
+        m = /^([a-z]+)(\d)$/.exec(a.seq[i]); m2 = i + 1 < a.seq.length ? /^([a-z]+)(\d)$/.exec(a.seq[i + 1]) : null;
+        if(!m || /b$/.test(m[1]) || !m2 || m2[1] !== m[1]) continue;
+        var n = +m[2], n2 = +m2[2];
+        if((n2 === n + 1 || (n === 4 && n2 === 1)) && has(ch, m[1] + "b" + n)) out.push(m[1] + "b" + n);
+      }
+      if(out.length > a.seq.length){ a.fps = a.fps * out.length / a.seq.length; a.seq = out; }
+      a.ib = true;
+    }
+  })();
   /* the chef only leaves his barbecue once he has frames without it (it stays where it is) */
   ACTS.chef.anchored = !(CAST.chef && CAST.chef.frames.nogrill && CAST.chef.grill && CAST.chef.frames.walk1);
 
@@ -345,7 +363,7 @@
   };
   /* the settle after a pose change: a quick squash that eases out */
   Buddy.prototype.settle = function(){
-    if(this.popT == null || this.popT > 0.3) return 1;
+    if(this.popT == null || this.popT > 0.3 || (this.a && this.a.fps > 2.6)) return 1;
     return 1 + 0.03 * Math.sin(Math.PI * this.popT / 0.3);
   };
 
@@ -560,12 +578,14 @@
     var beat = this.t * Math.PI * (a.fps || 3);
     /* walking bounces on each step; everything else breathes smoothly */
     var bA = this.ease("bA", a.bob || 0.012, dt), sA = this.ease("sA", a.sway || 1.2, dt);
-    var bob = bA * H * (a.travel ? Math.abs(Math.sin(beat)) : Math.pow(Math.sin(beat * 0.5), 2));
+    var ph = this.ph || (this.ph = rnd(0, 6));
+    var bob = this.rep.fixed ? bA * H * Math.pow(Math.sin(this.t * 1.25 + ph), 2)
+            : bA * H * (a.travel ? Math.abs(Math.sin(beat)) : Math.pow(Math.sin(beat * 0.5), 2));
     var hop = 0;
     if(a.hop && this.frame === a.hopOn){ this.hopT = (this.hopT || 0) + dt; hop = a.hop * H * Math.sin(Math.min(1, this.hopT / 0.45) * Math.PI); }
     else this.hopT = 0;
     var sway = sA * Math.sin(this.t * 1.7 + (this.ph || (this.ph = rnd(0, 6))));
-    var sq = (1 + 0.016 * Math.sin(beat * 2)) * this.settle();
+    var sq = (this.rep.fixed ? 1 + 0.012 * Math.sin(this.t * 2.3 + ph) : 1 + 0.016 * Math.sin(beat * 2)) * this.settle();
     this.y = bob + hop;
     /* effects and lines */
     if(a.fx){ this.fxT -= dt; if(this.fxT <= 0){ this.fxT = a.fx === "smoke" ? 0.2 : a.fx === "dust" ? 0.14 : a.fx === "zzz" ? 1.1 : a.fx === "foam" ? 0.08 : 0.55; this.w.fx(a.fx, this); } }
