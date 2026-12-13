@@ -857,6 +857,10 @@
   @-webkit-keyframes nbSnow{from{background-position:0 0,0 0}to{background-position:40px 120px,-30px 140px}}
   @keyframes nbSnow{from{background-position:0 0,0 0}to{background-position:40px 120px,-30px 140px}}
   @keyframes nbLightning{0%,71%,73%,75%,100%{opacity:0}72%{opacity:.9}74%{opacity:.5}}
+  /* a beer card lighting up when a character talks about it */
+  body.style-new .tap.nb-ping{-webkit-animation:nbPing 2.4s ease-out 1;animation:nbPing 2.4s ease-out 1}
+  @-webkit-keyframes nbPing{0%{-webkit-transform:scale(1);-webkit-filter:brightness(1)}12%{-webkit-transform:scale(1.045);-webkit-filter:brightness(1.45)}30%{-webkit-transform:scale(1.02);-webkit-filter:brightness(1.25)}100%{-webkit-transform:scale(1);-webkit-filter:brightness(1)}}
+  @keyframes nbPing{0%{transform:scale(1);filter:brightness(1)}12%{transform:scale(1.045);filter:brightness(1.45)}30%{transform:scale(1.02);filter:brightness(1.25)}100%{transform:scale(1);filter:brightness(1)}}
   /* the lamps' warm light falling on the shelf characters below them, flickering with the lamp */
   .nb-spill{position:absolute;top:calc(4 * var(--u));width:calc(34 * var(--u));height:calc(30 * var(--u));margin-left:calc(-17 * var(--u));
     pointer-events:none;z-index:3;
@@ -1065,9 +1069,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/worlds.js?v=20261214-054241"></script>
-<script src="buddies/chars/cast.js?v=20261214-054241"></script>
-<script src="characters.js?v=20261214-054241"></script>
+<script src="buddies/worlds.js?v=20261214-073153"></script>
+<script src="buddies/chars/cast.js?v=20261214-073153"></script>
+<script src="characters.js?v=20261214-073153"></script>
 <script>
 (function(){
   "use strict";
@@ -1523,6 +1527,29 @@
       t0.innerHTML = artTheme() && artTheme().baked ? "" : artTheme() && artTheme().sign ? '<img class="dsign" alt="" src="buddies/' + artTheme().sign + '">' : neonSign();
     }
     el("nbsub").textContent = "On tap \u00b7 today\u2019s craft beers";
+  }
+
+  /* ---------- the characters touch the board (Jesse 12-14): a beer they mention lights up; group moments shimmer ---------- */
+  window.BeerBoard = {
+    ping: function(name){
+      if(!isScene()) return;
+      var cards = document.querySelectorAll(".page.on .tap"), n = String(name).toLowerCase(), i;
+      for(i = 0; i < cards.length; i++){
+        var nm = cards[i].querySelector(".name");
+        if(nm && nm.textContent.trim().toLowerCase() === n){ flash(cards[i], 0); return; }
+      }
+    },
+    shimmer: function(){
+      if(!isScene()) return;
+      var cards = document.querySelectorAll(".page.on .tap");
+      for(var i = 0; i < cards.length; i++) flash(cards[i], i * 120);
+    }
+  };
+  function flash(card, delay){
+    setTimeout(function(){
+      card.classList.remove("nb-ping"); void card.offsetWidth; card.classList.add("nb-ping");
+      setTimeout(function(){ card.classList.remove("nb-ping"); }, 2600);
+    }, delay);
   }
 
   /* ---------- night dimming ---------- */
@@ -2052,7 +2079,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261214-054251";
+  var BUILD = "20261214-073202";
 
   (function(){
     function check(){

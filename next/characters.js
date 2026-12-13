@@ -898,6 +898,11 @@
     var d = document.createElement("div"); d.className = "bb2-say"; d.textContent = text;
     this.stage.appendChild(d);
     this.parts.push({ el: d, t: 0, life: 2.6, follow: b, kind: "say" });
+    /* talking about a beer lights its card up on the menu (they interact with the board, Jesse 12-14) */
+    if(text && window.BeerBoard && BeerBoard.ping){
+      var low = String(text).toLowerCase();
+      for(var i = 0; i < BEERS.length; i++) if(low.indexOf(BEERS[i].toLowerCase()) !== -1){ BeerBoard.ping(BEERS[i], b); break; }
+    }
   };
   World.prototype.fx = function(kind, b){
     var d = document.createElement("div"), H = b.h, p = { el: d, t: 0, kind: kind };
@@ -1022,6 +1027,7 @@
     }
     var text = line || (G.lines.length ? pick(G.lines) : null);
     if(sayer && text) sayer.w.say(sayer, text, true);
+    if(window.BeerBoard && BeerBoard.shimmer) BeerBoard.shimmer();          /* the whole menu joins in */
     lastGroup = name;
   }
   function scene(dt){
