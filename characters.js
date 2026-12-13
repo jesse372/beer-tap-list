@@ -23,6 +23,18 @@
   function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
   function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
   function has(c, f){ return !!(CAST[c] && CAST[c].frames[f]); }
+  /* frames trickle in after the board starts (Fire TV: decoding ~240 pictures at once stalled it),
+     and a move is only picked once all its pictures have arrived */
+  var LOADED = {}, LOADQ = [], loading = false;
+  function ready(c, f){ return has(c, f) && !!LOADED[c + "-" + f]; }
+  function want(c, f){ var k = c + "-" + f; if(!has(c, f) || LOADED[k] || LOADQ.indexOf(k) !== -1) return; LOADQ.push(k); pump(); }
+  function pump(){
+    if(loading || !LOADQ.length) return;
+    loading = true;
+    var k = LOADQ.shift(), i = k.indexOf("-"), c = k.slice(0, i), f = k.slice(i + 1), im = new Image();
+    im.onload = im.onerror = function(){ LOADED[k] = 1; setTimeout(function(){ loading = false; pump(); }, 90); };
+    im.src = src(c, f);
+  }
   function src(c, f){ return BASE + c + "-" + f + ".webp?v=" + (CAST[c] ? CAST[c].v : 1); }
   function keys(o){ var k, out = []; for(k in o) if(o.hasOwnProperty(k)) out.push(k); return out; }
 
@@ -203,17 +215,17 @@
   ACTS.dlounge.wave2 = { w: 3, dur: [3.3, 3.3], fps: 1.5, once: true, seq: S("wave", [1, 2, 3, 4, 0]), say: ["Hey there.", "Lookin' good."] };
   /* ---- CELTS DOLBY: five fixed-spot Celtic characters, 4-frame painted sheets like Dark ---- */
   ACTS.cwarrior = { zone: "cledge", fixed: true, slot: 0.15, scale: 0.95, idle: IDLE,
-    roar:  { w: 4, dur: [3.4, 3.4], fps: 1.6, once: true, seq: S("roar", [1, 2, 2, 3, 4, 0]), say: ["FOR MADLAD!", "AAARGH!", "Who wants a fight?"] },
+    roar:  { w: 4, dur: [3.4, 3.4], fps: 1.6, once: true, seq: S("roar", [1, 2, 2, 3, 4, 0]), say: ["FOR MADLAD!", "AAARGH!", "Who wants a fight?", "Och aye!", "Come at me!"] },
     flex:  { w: 3, dur: [3.6, 3.6], fps: 1.4, once: true, seq: S("flex", [1, 2, 3, 4, 0]), say: ["Look at these guns!", "Brewed strong."] },
     horn:  { w: 4, dur: [3.8, 3.8], fps: 1.4, once: true, seq: S("horn", [1, 2, 2, 3, 4, 0]), fx: "foam", say: ["SLÁINTE!", "Fill it up!"] },
     beard: { w: 2, dur: [3.6, 3.6], fps: 1.3, once: true, seq: S("beard", [1, 2, 3, 4, 0]) } };
   ACTS.cghost = { zone: "cledge", fixed: true, slot: 0.86, scale: 0.9, idle: { w: 1.5, dur: [2, 4], fps: 1, seq: ["base"], bob: 0.03, sway: 4 },
-    boo:    { w: 4, dur: [3.2, 3.2], fps: 1.6, once: true, seq: S("boo", [1, 2, 3, 4, 0]), say: ["BOO!", "Ooooh!"] },
+    boo:    { w: 4, dur: [3.2, 3.2], fps: 1.6, once: true, seq: S("boo", [1, 2, 3, 4, 0]), say: ["BOO!", "Ooooh!", "Did I scare ye?", "Spooky!"] },
     swirl:  { w: 3, dur: [3, 3], fps: 2, once: true, seq: S("swirl", [1, 2, 3, 4, 0]), sway: 8 },
     laugh:  { w: 3, dur: [3, 3], fps: 1.8, once: true, seq: S("laugh", [1, 2, 3, 4, 0]), say: ["Mwahaha!", "Ha! Classic!"] },
     vanish: { w: 2, dur: [3.6, 3.6], fps: 1.3, once: true, seq: S("vanish", [1, 2, 3, 4, 0]), say: ["Now you see me..."] } };
   ACTS.cwizard = { zone: "cfloor", fixed: true, slot: 0.12, scale: 0.92, idle: IDLE,
-    cast:   { w: 4, dur: [3.4, 3.4], fps: 1.6, once: true, seq: S("cast", [1, 2, 3, 3, 4, 0]), fxOn: { cast2: "stars" }, say: ["Hoppus maximus!", "Abra-ca-brewski!"] },
+    cast:   { w: 4, dur: [3.4, 3.4], fps: 1.6, once: true, seq: S("cast", [1, 2, 3, 3, 4, 0]), fxOn: { cast2: "stars" }, say: ["Hoppus maximus!", "Abra-ca-brewski!", "Malt-o-magic!", "Behold!"] },
     beard:  { w: 3, dur: [3.6, 3.6], fps: 1.3, once: true, seq: S("beard", [1, 2, 3, 4, 0]), say: ["Not again..."] },
     sneeze: { w: 2, dur: [3.2, 3.2], fps: 1.6, once: true, seq: S("sneeze", [1, 2, 3, 4, 0]), say: ["ACHOO!", "Bless me."] },
     read:   { w: 3, dur: [3.8, 3.8], fps: 1.2, once: true, seq: S("read", [1, 2, 3, 4, 0]), say: ["Ye olde recipe...", "Add more hops."] } };
@@ -223,10 +235,35 @@
     roll:   { w: 2, dur: [3.4, 3.4], fps: 1.4, once: true, seq: S("roll", [1, 2, 3, 4, 0]) },
     squeal: { w: 2, dur: [2.8, 2.8], fps: 1.8, once: true, seq: S("squeal", [1, 2, 3, 4, 0]), say: ["SQUEEE!", "Oink!"] } };
   ACTS.cmaiden = { zone: "cfloor", fixed: true, slot: 0.86, scale: 0.92, idle: IDLE,
-    cry:     { w: 4, dur: [3.2, 3.2], fps: 1.6, once: true, seq: S("cry", [1, 2, 3, 4, 0]), say: ["CHARGE!", "For the clan!"] },
+    cry:     { w: 4, dur: [3.2, 3.2], fps: 1.6, once: true, seq: S("cry", [1, 2, 3, 4, 0]), say: ["CHARGE!", "For the clan!", "Shields up!", "Try me!"] },
     twirl:   { w: 3, dur: [3, 3], fps: 1.8, once: true, seq: S("twirl", [1, 2, 3, 4, 0]) },
     sharpen: { w: 2, dur: [3.6, 3.6], fps: 1.3, once: true, seq: S("sharpen", [1, 2, 3, 4, 0]), say: ["Ouch."] },
     horn:    { w: 3, dur: [3.8, 3.8], fps: 1.4, once: true, seq: S("horn", [1, 2, 3, 4, 0]), fx: "foam", say: ["SLÁINTE!", "To the clan!"] } };
+  /* ---- FISHING (art pending, Jesse 12-13 approved mockup): five fixed-spot anglers ---- */
+  function A4(p, w, fps, say, extra){ var a = { w: w, fps: fps, once: true, seq: S(p, [1, 2, 3, 4, 0]) }; a.dur = [5 / fps, 5 / fps]; if(say) a.say = say; for(var k in extra || {}) a[k] = extra[k]; return a; }
+  ACTS.fcheer = { zone: "fledge", fixed: true, slot: 0.15, scale: 0.95, idle: IDLE,
+    whoop: A4("whoop", 4, 1.8, ["WOOHOO!", "Fish on!", "Look at the size of it!"]), drink: A4("drink", 3, 1.4, ["Ahh, that's the stuff."], { fx: "foam" }),
+    photo: A4("photo", 2, 1.4, ["Say cheese!", "For the brag board."]) };
+  ACTS.ftrout = { zone: "fledge", fixed: true, slot: 0.86, scale: 1.25, idle: { w: 1.5, dur: [2, 4], fps: 1, seq: ["base"], bob: 0.02, sway: 3 },
+    snap: A4("snap", 4, 1.8, ["CHOMP!"]), splash: A4("splash", 3, 1.8, ["Splish!"], { fx: "dust" }), wink: A4("wink", 2, 1.3) };
+  ACTS.fboat = { zone: "ffloor", fixed: true, slot: 0.14, scale: 1.05, idle: IDLE,
+    reel: A4("reel", 4, 1.8, ["It's a monster!", "Come here, ya beauty!"]), esky: A4("esky", 3, 1.4, ["Cold one?"]),
+    net: A4("net", 2, 1.4, ["Best catch ever!"]) };
+  ACTS.fwader = { zone: "ffloor", fixed: true, slot: 0.4, scale: 0.9, idle: IDLE,
+    cast: A4("cast", 4, 1.6, ["Nice cast!", "Watch this."]), bite: A4("bite", 3, 1.6, ["Too small!", "Got one!"]), slip: A4("slip", 2, 1.4, ["Whoa!", "I meant to do that."]) };
+  ACTS.fflung = { zone: "ffloor", fixed: true, slot: 0.86, scale: 0.92, idle: { w: 1.5, dur: [2, 4], fps: 1, seq: ["base"], bob: 0.02, sway: 5 },
+    flail: A4("flail", 4, 2, ["HEEELP!", "Whoaaa!"]), spin: A4("spin", 3, 2, ["I'm OK!"]), wave: A4("wave", 2, 1.4, ["Hi Mum!"]) };
+  /* ---- HELL (art pending): five fixed-spot characters ---- */
+  ACTS.hdevil = { zone: "hledge", fixed: true, slot: 0.15, scale: 0.9, idle: IDLE,
+    cackle: A4("cackle", 4, 1.6, ["Mwahaha!", "Welcome to happy hour... forever!"]), fork: A4("fork", 3, 1.6, ["Down the hatch!"]), laugh: A4("laugh", 2, 1.8, ["Ha! Classic!"]) };
+  ACTS.hsweat = { zone: "hledge", fixed: true, slot: 0.86, scale: 0.9, idle: IDLE,
+    fan: A4("fan", 4, 1.8, ["Is it hot in here?", "Phew!"]), ice: A4("ice", 3, 1.4, ["Nooo!"]), drink: A4("drink", 2, 1.4, ["Not a drop left..."]) };
+  ACTS.hroast = { zone: "hfloor", fixed: true, slot: 0.12, scale: 0.9, idle: IDLE,
+    marsh: A4("marsh", 4, 1.4, ["Extra crispy!"]), hot: A4("hot", 3, 1.6, ["OUCH!"]), share: A4("share", 2, 1.4, ["Want one? ...Nah."]) };
+  ACTS.hboil = { zone: "hfloor", fixed: true, slot: 0.4, scale: 0.95, idle: IDLE,
+    relax: A4("relax", 4, 1.3, ["Ahh, lovely and warm."]), boil: A4("boil", 3, 1.6, ["Bit hot!"], { fx: "foam" }), duck: A4("duck", 2, 1.4, ["Squeak!"]) };
+  ACTS.hguitar = { zone: "hfloor", fixed: true, slot: 0.86, scale: 0.92, idle: IDLE,
+    shred: A4("shred", 4, 2.2, ["ROCK ON!", "Highway to the bar!"], { fx: "notes" }), flame: A4("flame", 3, 1.6, ["Too hot to handle!"]), crowd: A4("crowd", 2, 1.5, ["Make some noise!"]) };
   /* in-between frames (Jesse 12-13 "smoother"): wherever a painted halfway pose "<move>b<n>" exists
      (halfway from pose n to n+1; b4 = from 4 back to 1), slot it in and speed the frame rate up to
      match, so the move takes the same time but flows instead of jumping between four poses */
@@ -251,10 +288,11 @@
   /* every floor character can stop and look the other way for a moment */
   (function(){ for(var k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === "floor" && k !== "chef")
     ACTS[k].pause = { w: 1, dur: [1.2, 2.6], fps: 1, seq: ["base"], turn: 0.35, bob: 0.008 }; })();
+  function walkReady(c){ return ready(c, "walk1") && ready(c, "walk2") && ready(c, "walk3") && ready(c, "walk4"); }
   function moveAct(b){
     var r = b.rep;
-    if(b.name === "chef") return (!r.anchored && !b.atGrill && has("chef", "walk1")) ? "walk" : null;
-    return r.walk && has(b.name, "walk1") ? "walk" : r.ride ? "ride" : r.walk ? "walk" : null;
+    if(b.name === "chef") return (!r.anchored && !b.atGrill && walkReady("chef")) ? "walk" : null;
+    return r.walk && walkReady(b.name) ? "walk" : r.ride ? "ride" : r.walk ? "walk" : null;
   }
   /* an act can only be picked when its painted frames exist */
   function usable(b, k){
@@ -265,7 +303,7 @@
       if(k === "back" || k === "leave") return true;
     }
     var fr = a.shuffle || a.seq || [], i, got = 0;
-    for(i = 0; i < fr.length; i++) if(has(b.name, fr[i])) got++;
+    for(i = 0; i < fr.length; i++) if(ready(b.name, fr[i])) got++;
     return a.shuffle ? got >= 2 : got === fr.length;
   }
 
@@ -579,6 +617,7 @@
     }
     if(this.g){ this.tickGag(dt); return; }
     if(!this.act) this.choose();
+    if(!this.act || !this.a) return;                 /* pictures still arriving: stay put for now */
     var a = this.a, vmax = a.travel ? a.travel * this.h : 0;
     this.actT += dt; this.fT += dt * (a.travel ? Math.max(0.45, (this.spd || 0) / vmax) : 1);
     /* next painted frame: loops hold each pose a slightly different time, so they never tick like a metronome */
@@ -644,7 +683,7 @@
   }
   World.prototype.measure = function(){
     this.W = this.stage.clientWidth || 1280; this.H = this.stage.clientHeight || 200;
-    var fixedZone = /^[dc](floor|ledge)$/.test(this.zone), ledge = /ledge$/.test(this.zone);
+    var fixedZone = /^[dcfh](floor|ledge)$/.test(this.zone), ledge = /ledge$/.test(this.zone);
     this.charH = ledge ? this.H * (fixedZone ? 1.15 : 1.0) : this.H * 0.9;
     this.floor = ledge ? this.H * (fixedZone ? 1.25 : 1.5) : this.H * (fixedZone ? 0.84 : 0.94);
     /* how far up the ladder goes: from the bar to the top of the beer list (about 25% down the screen) */
@@ -703,7 +742,7 @@
     }
   };
   World.prototype.cast = function(){
-    if(/^[dc](floor|ledge)$/.test(this.zone)){ if(!this.buddies.length) this.castFixed(); return; }
+    if(/^[dcfh](floor|ledge)$/.test(this.zone)){ if(!this.buddies.length) this.castFixed(); return; }
     var want = [], k, i;
     for(k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === this.zone && CAST[k]) want.push(k);
     if(this.buddies.length) return;
@@ -803,7 +842,7 @@
         var b = this.get(GAGS[k].who), ok = !!b;
         if(ok) for(var i = 0; i < GAGS[k].steps.length; i++){
           var f = GAGS[k].steps[i].f, fl = typeof f === "string" ? [f] : f;
-          for(var q = 0; q < fl.length; q++) if(!has(b.name, fl[q])) ok = false;     /* every painted frame must exist */
+          for(var q = 0; q < fl.length; q++) if(!ready(b.name, fl[q])) ok = false;     /* every painted frame must have arrived */
         }
         if(ok) this.deck.push(k);
       }
@@ -838,10 +877,12 @@
   var BEERS = [];
   var BEERLINES = ["That {b} is going fast!", "Who's trying the {b}?", "Another {b}, please!", "{b}? Yes please.",
                    "Cheers to the {b}!", "Have you tried the {b}?", "{b} for me!", "Mmm, {b}..."];
-  function beerLine(){ return BEERS.length ? pick(BEERLINES).replace("{b}", pick(BEERS)) : null; }
+  var CELTLINES = ["A wee dram of the {b}?", "Pour me a {b}, lad!", "The {b} is braw!", "Who's for a {b}?", "{b}! Sláinte!",
+                   "By the old gods, that {b}!", "Another {b} for the clan!"];
+  function beerLine(b){ return BEERS.length ? pick(b && /^c(warrior|ghost|wizard|boar|maiden)$/.test(b.name) ? CELTLINES : BEERLINES).replace("{b}", pick(BEERS)) : null; }
   World.prototype.say = function(b, text, keep){
     /* now and then they talk about what's actually on tap */
-    if(!keep && text && text.charAt(0) !== "*" && BEERS.length && Math.random() < 0.28) text = beerLine() || text;
+    if(!keep && text && text.charAt(0) !== "*" && BEERS.length && b.name !== "cboar" && Math.random() < 0.28) text = beerLine(b) || text;
     var d = document.createElement("div"); d.className = "bb2-say"; d.textContent = text;
     this.stage.appendChild(d);
     this.parts.push({ el: d, t: 0, life: 2.6, follow: b, kind: "say" });
@@ -948,7 +989,15 @@
                  lines: ["Cheers to the brewers!", "To MadLad!", "Bottoms up, everyone!"] },
     singalong: { acts: { dguitar: "ballad2", dbottle: "tune2", dcowboy: "harmonica", dchef: "dance", dlounge: "wave2" },
                  lines: ["Everybody sing!", "One more chorus!"], fx: "notes" },
-    flare:     { acts: { dchef: "flare" }, lines: [] }
+    flare:     { acts: { dchef: "flare" }, lines: [] },
+    battle:    { acts: { cwarrior: "roar", cmaiden: "cry", cboar: "snort", cghost: "boo", cwizard: "cast" },
+                 lines: ["FOR THE CLAN!", "CHARGE!", "FOR MADLAD!", "FREEDOM... and beer!"] },
+    bigcatch:  { acts: { fcheer: "whoop", ftrout: "splash", fboat: "reel", fwader: "bite", fflung: "flail" },
+                 lines: ["FISH ON!", "It's the big one!"] },
+    inferno:   { acts: { hdevil: "cackle", hsweat: "fan", hroast: "hot", hboil: "boil", hguitar: "flame" },
+                 lines: ["Turn up the heat!", "Hot hot HOT!"] },
+    feast:     { acts: { cwarrior: "horn", cmaiden: "horn", cboar: "sniff", cghost: "laugh", cwizard: "read" },
+                 lines: ["To the feast!", "Sláinte mhath!"] }
   };
   var groupT = rnd(240, 420), newBeers = [], newT = 0, lastGroup = "";
   function crew(){ var o = [], i, j; for(i = 0; i < worlds.length; i++) for(j = 0; j < worlds[i].buddies.length; j++) if(worlds[i].buddies[j].rep.fixed) o.push(worlds[i].buddies[j]); return o; }
@@ -969,27 +1018,46 @@
     if(!crew().length) return;
     if(newBeers.length){ newT -= dt; if(newT <= 0){ var nb = newBeers.shift(); group("toast", "New on tap: " + nb + "!"); newT = 25; } return; }
     groupT -= dt;
-    if(groupT <= 0){ groupT = rnd(600, 900); group(pick(["toast", "toast", "singalong", "flare"])); }
+    if(groupT <= 0){
+      groupT = rnd(600, 900);
+      var c = crew(), ok = [], g, i, n;
+      for(g in GROUPS) if(GROUPS.hasOwnProperty(g)){ n = 0; for(i = 0; i < c.length; i++) if(GROUPS[g].acts[c[i].name]) n++; if(n >= Math.min(3, c.length) || (g === "flare" && n)) ok.push(g); }
+      if(ok.indexOf("toast") !== -1) ok.push("toast");     /* the toast is the classic, a bit more often */
+      if(ok.length) group(pick(ok));
+    }
   }
   var reqFrame = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function(f){ return setTimeout(function(){ f(Date.now()); }, 16); };
   var cancelFrame = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || clearTimeout;
   /* fetch only the characters this board actually shows (a Fire TV has little memory to spare) */
   var preloaded = {};
+  /* queue this zone's pictures: every character's resting pose first, then walks, then the rest of
+     each character's moves taken in turns, so everyone gets new moves early */
   function preload(zone){
     if(preloaded[zone]) return; preloaded[zone] = true;
-    for(var c in CAST) if(CAST.hasOwnProperty(c) && ACTS[c] && ACTS[c].zone === zone)
-      for(var f in CAST[c].frames) if(CAST[c].frames.hasOwnProperty(f)){ var im = new Image(); im.src = src(c, f); }
+    var cs = [], c, f, lists = {}, more = true, i;
+    for(c in CAST) if(CAST.hasOwnProperty(c) && ACTS[c] && ACTS[c].zone === zone) cs.push(c);
+    for(i = 0; i < cs.length; i++){ want(cs[i], "base"); if(cs[i] === "chef") want("chef", "nogrill"); }
+    for(i = 0; i < cs.length; i++) for(var w = 1; w <= 4; w++) want(cs[i], "walk" + w);
+    for(i = 0; i < cs.length; i++){ lists[cs[i]] = []; for(f in CAST[cs[i]].frames) if(CAST[cs[i]].frames.hasOwnProperty(f)) lists[cs[i]].push(f); }
+    while(more){ more = false; for(i = 0; i < cs.length; i++){ var l = lists[cs[i]]; if(l.length){ want(cs[i], l.shift()); more = true; } } }
   }
   function frame(){
     raf = reqFrame(frame);
     /* the page clock, not the frame timestamp: identical on a TV, and it keeps test recordings honest */
     var now = window.performance && performance.now ? performance.now() : Date.now();
     if(!last) last = now;
-    var dt = Math.min(0.06, (now - last) / 1000); last = now;
+    var raw = (now - last) / 1000;
+    /* a TV that can't hold ~50fps for a few seconds drops to an even 30: steady beats jittery */
+    slowAvg = slowAvg * 0.97 + raw * 0.03;
+    if(!half && slowAvg > 0.021) half = true;
+    else if(half && slowAvg < 0.0125) half = false;
+    if(half && raw < 0.03) return;                       /* wait for the next 30fps slot */
+    var dt = Math.min(0.06, raw); last = now;
     if(document.hidden || dt <= 0) return;
     for(var i = 0; i < worlds.length; i++) worlds[i].tick(dt);
     scene(dt);
   }
+  var slowAvg = 0.016, half = false;
   function onResize(){ for(var i = 0; i < worlds.length; i++) worlds[i].measure(); }
   function find(stage){ for(var i = 0; i < worlds.length; i++) if(worlds[i].stage === stage) return worlds[i]; return null; }
 

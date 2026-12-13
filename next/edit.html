@@ -880,6 +880,13 @@ body.ak a{color:inherit;text-decoration:none}
   body.ak #status{color:var(--ak-mid)}
   body.ak #status b{color:var(--ak-ink)}
 
+  /* TV style picker: a picture of each style (Jesse 12-13) */
+  #tvStyle.segs,body.ak #tvStyle.segs{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:transparent;border:0;border-radius:0;padding:0}
+  #tvStyle .seg,body.ak #tvStyle .seg{display:flex;flex-direction:column;gap:6px;align-items:stretch;padding:6px;min-height:0;border-radius:14px;
+    background:#fff;border:2px solid #e6e1d8;color:#5c5346;font-size:14px;font-weight:700;white-space:normal}
+  #tvStyle .seg img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:9px;background:#222}
+  #tvStyle .seg span{padding:0 2px 2px}
+  #tvStyle .seg.on,body.ak #tvStyle .seg.on{border-color:#e8892b;box-shadow:0 0 0 3px rgba(232,137,43,.25);color:#a35c00}
 </style>
 </head>
 <body class="ak">
@@ -977,10 +984,10 @@ body.ak a{color:inherit;text-decoration:none}
     <div class="tvstylehead"><strong>TV style</strong>
       <div class="hint">Bar, Dark and Celts Dolby are animated boards with the beer buddies. Classic is the original.</div></div>
     <div class="segs" id="tvStyle" role="radiogroup" aria-label="TV style">
-      <button type="button" class="seg" data-v="classic" role="radio">Classic</button>
-      <button type="button" class="seg" data-v="new" role="radio">Bar</button>
-      <button type="button" class="seg" data-v="dark" role="radio">Dark</button>
-      <button type="button" class="seg" data-v="dolby" role="radio">Celts Dolby</button>
+      <button type="button" class="seg" data-v="classic" role="radio"><img alt="" src="buddies/previews/classic.webp" loading="lazy"><span>Classic</span></button>
+      <button type="button" class="seg" data-v="new" role="radio"><img alt="" src="buddies/previews/bar.webp" loading="lazy"><span>Bar</span></button>
+      <button type="button" class="seg" data-v="dark" role="radio"><img alt="" src="buddies/previews/dark.webp" loading="lazy"><span>Dark</span></button>
+      <button type="button" class="seg" data-v="dolby" role="radio"><img alt="" src="buddies/previews/dolby.webp" loading="lazy"><span>Celts Dolby</span></button>
     </div>
   </div>
   <details>
