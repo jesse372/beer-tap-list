@@ -604,7 +604,12 @@
     /* how far up the ladder goes: from the bar to the top of the beer list (about 25% down the screen) */
     var r = this.stage.getBoundingClientRect ? this.stage.getBoundingClientRect() : { top: 0 };
     this.climbH = Math.max(this.H, r.top + this.floor - (window.innerHeight || 1080) * 0.245);
-    for(var i = 0; i < this.buddies.length; i++) this.buddies[i].size();
+    for(var i = 0; i < this.buddies.length; i++){
+      var b = this.buddies[i]; b.size();
+      /* fixed-spot characters keep their spot when the screen changes size (a phone turned sideways
+         left the cowboy sitting under the sign) */
+      if(b.rep.fixed && b.rep.slot != null) b.x = b.rep.slot * this.W;
+    }
   };
   World.prototype.rollTarget = function(){
     return this.zone === "ledge" ? pick([1, 1, 2, 2, 2, 0]) : pick([2, 3, 3, 4, 4, 2, 3]);
@@ -831,7 +836,10 @@
       if(a <= 0){ if(p.el.parentNode) p.el.parentNode.removeChild(p.el); this.parts.splice(i, 1); continue; }
       if(p.kind === "say"){
         var b = p.follow, pop = Math.min(1, p.t / 0.18);
-        p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + b.x.toFixed(1) + "px," + (this.floor - b.y - b.h * 1.0).toFixed(1) + "px,0) translate(-50%,-100%) scale(" + (0.6 + 0.4 * pop).toFixed(2) + ")";
+        /* Dark floor: beside the head, not above it, so a bubble never covers the bottom beer card */
+        var bx = b.x, by = this.floor - b.y - b.h * 1.0, ax = "-50%";
+        if(this.zone === "dfloor"){ var side = b.x > this.W * 0.6 ? -1 : 1; bx = b.x + side * b.wd * 0.32; by = this.floor - b.y - b.h * 0.72; ax = side > 0 ? "0%" : "-100%"; }
+        p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + bx.toFixed(1) + "px," + by.toFixed(1) + "px,0) translate(" + ax + ",-100%) scale(" + (0.6 + 0.4 * pop).toFixed(2) + ")";
         p.el.style.opacity = Math.min(1, a * 5).toFixed(2);
         continue;
       }
@@ -961,6 +969,7 @@
       if(newBeers.length && newT <= 0) newT = 4;
     },
     group: function(name){ group(name); },
+    say: function(name, text){ var b = anyone(name); if(b) b.w.say(b, text, true); },
     lastGroup: function(){ return lastGroup; },
     force: function(name, act){ for(var i = 0; i < worlds.length; i++){ var b = worlds[i].get(name); if(b){ if(GAGS[act]){ if(b.away) b.enter(act); else b.gag(act); } else { if(b.away) b.enter(); b.begin(act); } } } }
   };
