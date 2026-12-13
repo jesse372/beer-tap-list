@@ -239,31 +239,20 @@
     twirl:   { w: 3, dur: [3, 3], fps: 1.8, once: true, seq: S("twirl", [1, 2, 3, 4, 0]) },
     sharpen: { w: 2, dur: [3.6, 3.6], fps: 1.3, once: true, seq: S("sharpen", [1, 2, 3, 4, 0]), say: ["Ouch."] },
     horn:    { w: 3, dur: [3.8, 3.8], fps: 1.4, once: true, seq: S("horn", [1, 2, 3, 4, 0]), fx: "foam", say: ["SLÁINTE!", "To the clan!"] } };
-  /* ---- FISHING (art pending, Jesse 12-13 approved mockup): five fixed-spot anglers ---- */
-  function A4(p, w, fps, say, extra){ var a = { w: w, fps: fps, once: true, seq: S(p, [1, 2, 3, 4, 0]) }; a.dur = [5 / fps, 5 / fps]; if(say) a.say = say; for(var k in extra || {}) a[k] = extra[k]; return a; }
-  ACTS.fcheer = { zone: "fledge", fixed: true, slot: 0.15, scale: 0.95, idle: IDLE,
-    whoop: A4("whoop", 4, 1.8, ["WOOHOO!", "Fish on!", "Look at the size of it!"]), drink: A4("drink", 3, 1.4, ["Ahh, that's the stuff."], { fx: "foam" }),
-    photo: A4("photo", 2, 1.4, ["Say cheese!", "For the brag board."]) };
-  ACTS.ftrout = { zone: "fledge", fixed: true, slot: 0.86, scale: 1.25, idle: { w: 1.5, dur: [2, 4], fps: 1, seq: ["base"], bob: 0.02, sway: 3 },
-    snap: A4("snap", 4, 1.8, ["CHOMP!"]), splash: A4("splash", 3, 1.8, ["Splish!"], { fx: "dust" }), wink: A4("wink", 2, 1.3) };
-  ACTS.fboat = { zone: "ffloor", fixed: true, slot: 0.14, scale: 1.05, idle: IDLE,
-    reel: A4("reel", 4, 1.8, ["It's a monster!", "Come here, ya beauty!"]), esky: A4("esky", 3, 1.4, ["Cold one?"]),
-    net: A4("net", 2, 1.4, ["Best catch ever!"]) };
-  ACTS.fwader = { zone: "ffloor", fixed: true, slot: 0.4, scale: 0.9, idle: IDLE,
-    cast: A4("cast", 4, 1.6, ["Nice cast!", "Watch this."]), bite: A4("bite", 3, 1.6, ["Too small!", "Got one!"]), slip: A4("slip", 2, 1.4, ["Whoa!", "I meant to do that."]) };
-  ACTS.fflung = { zone: "ffloor", fixed: true, slot: 0.86, scale: 0.92, idle: { w: 1.5, dur: [2, 4], fps: 1, seq: ["base"], bob: 0.02, sway: 5 },
-    flail: A4("flail", 4, 2, ["HEEELP!", "Whoaaa!"]), spin: A4("spin", 3, 2, ["I'm OK!"]), wave: A4("wave", 2, 1.4, ["Hi Mum!"]) };
-  /* ---- HELL (art pending): five fixed-spot characters ---- */
-  ACTS.hdevil = { zone: "hledge", fixed: true, slot: 0.15, scale: 0.9, idle: IDLE,
-    cackle: A4("cackle", 4, 1.6, ["Mwahaha!", "Welcome to happy hour... forever!"]), fork: A4("fork", 3, 1.6, ["Down the hatch!"]), laugh: A4("laugh", 2, 1.8, ["Ha! Classic!"]) };
-  ACTS.hsweat = { zone: "hledge", fixed: true, slot: 0.86, scale: 0.9, idle: IDLE,
-    fan: A4("fan", 4, 1.8, ["Is it hot in here?", "Phew!"]), ice: A4("ice", 3, 1.4, ["Nooo!"]), drink: A4("drink", 2, 1.4, ["Not a drop left..."]) };
-  ACTS.hroast = { zone: "hfloor", fixed: true, slot: 0.12, scale: 0.9, idle: IDLE,
-    marsh: A4("marsh", 4, 1.4, ["Extra crispy!"]), hot: A4("hot", 3, 1.6, ["OUCH!"]), share: A4("share", 2, 1.4, ["Want one? ...Nah."]) };
-  ACTS.hboil = { zone: "hfloor", fixed: true, slot: 0.4, scale: 0.95, idle: IDLE,
-    relax: A4("relax", 4, 1.3, ["Ahh, lovely and warm."]), boil: A4("boil", 3, 1.6, ["Bit hot!"], { fx: "foam" }), duck: A4("duck", 2, 1.4, ["Squeak!"]) };
-  ACTS.hguitar = { zone: "hfloor", fixed: true, slot: 0.86, scale: 0.92, idle: IDLE,
-    shred: A4("shred", 4, 2.2, ["ROCK ON!", "Highway to the bar!"], { fx: "notes" }), flame: A4("flame", 3, 1.6, ["Too hot to handle!"]), crowd: A4("crowd", 2, 1.5, ["Make some noise!"]) };
+  /* ---- factory worlds (beer-buddies-art/world.py -> buddies/worlds.js): fishing, Hell, Christmas, ... ----
+     Each world brings its own five fixed-spot characters; nothing here changes per world. */
+  function A4(p, w, fps, say, extra){ var a = { w: w, fps: fps, once: true, seq: S(p, [1, 2, 3, 4, 0]) }; a.dur = [5 / fps, 5 / fps]; if(say && say.length) a.say = say; for(var k in extra || {}) a[k] = extra[k]; return a; }
+  var WORLDS = window.BEER_WORLDS || {}, WORLD_OF = {};
+  (function(){
+    for(var wid in WORLDS) if(WORLDS.hasOwnProperty(wid)){
+      var wd = WORLDS[wid];
+      (wd.cast || []).forEach(function(c){
+        var a = { zone: wd.z + c.where, fixed: true, slot: c.slot, scale: c.scale || 0.92, idle: IDLE };
+        (c.moves || []).forEach(function(m){ a[m.id] = A4(m.id, m.w || 2, m.fps || 1.5, m.say, m.fx ? { fx: m.fx } : null); });
+        ACTS[c.id] = a; WORLD_OF[c.id] = wid;
+      });
+    }
+  })();
   /* in-between frames (Jesse 12-13 "smoother"): wherever a painted halfway pose "<move>b<n>" exists
      (halfway from pose n to n+1; b4 = from 4 back to 1), slot it in and speed the frame rate up to
      match, so the move takes the same time but flows instead of jumping between four poses */
@@ -683,7 +672,7 @@
   }
   World.prototype.measure = function(){
     this.W = this.stage.clientWidth || 1280; this.H = this.stage.clientHeight || 200;
-    var fixedZone = /^[dcfh](floor|ledge)$/.test(this.zone), ledge = /ledge$/.test(this.zone);
+    var fixedZone = /^[a-z](floor|ledge)$/.test(this.zone), ledge = /ledge$/.test(this.zone);
     this.charH = ledge ? this.H * (fixedZone ? 1.15 : 1.0) : this.H * 0.9;
     this.floor = ledge ? this.H * (fixedZone ? 1.25 : 1.5) : this.H * (fixedZone ? 0.84 : 0.94);
     /* how far up the ladder goes: from the bar to the top of the beer list (about 25% down the screen) */
@@ -742,7 +731,7 @@
     }
   };
   World.prototype.cast = function(){
-    if(/^[dcfh](floor|ledge)$/.test(this.zone)){ if(!this.buddies.length) this.castFixed(); return; }
+    if(/^[a-z](floor|ledge)$/.test(this.zone)){ if(!this.buddies.length) this.castFixed(); return; }
     var want = [], k, i;
     for(k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === this.zone && CAST[k]) want.push(k);
     if(this.buddies.length) return;
@@ -879,7 +868,11 @@
                    "Cheers to the {b}!", "Have you tried the {b}?", "{b} for me!", "Mmm, {b}..."];
   var CELTLINES = ["A wee dram of the {b}?", "Pour me a {b}, lad!", "The {b} is braw!", "Who's for a {b}?", "{b}! Sláinte!",
                    "By the old gods, that {b}!", "Another {b} for the clan!"];
-  function beerLine(b){ return BEERS.length ? pick(b && /^c(warrior|ghost|wizard|boar|maiden)$/.test(b.name) ? CELTLINES : BEERLINES).replace("{b}", pick(BEERS)) : null; }
+  function beerLine(b){
+    if(!BEERS.length) return null;
+    var wl = b && WORLD_OF[b.name] && WORLDS[WORLD_OF[b.name]].beerlines, set = wl && wl.length && Math.random() < 0.6 ? wl : (b && /^c(warrior|ghost|wizard|boar|maiden)$/.test(b.name) ? CELTLINES : BEERLINES);
+    return pick(set).replace("{b}", pick(BEERS));
+  }
   World.prototype.say = function(b, text, keep){
     /* now and then they talk about what's actually on tap */
     if(!keep && text && text.charAt(0) !== "*" && BEERS.length && b.name !== "cboar" && Math.random() < 0.28) text = beerLine(b) || text;
@@ -992,13 +985,11 @@
     flare:     { acts: { dchef: "flare" }, lines: [] },
     battle:    { acts: { cwarrior: "roar", cmaiden: "cry", cboar: "snort", cghost: "boo", cwizard: "cast" },
                  lines: ["FOR THE CLAN!", "CHARGE!", "FOR MADLAD!", "FREEDOM... and beer!"] },
-    bigcatch:  { acts: { fcheer: "whoop", ftrout: "splash", fboat: "reel", fwader: "bite", fflung: "flail" },
-                 lines: ["FISH ON!", "It's the big one!"] },
-    inferno:   { acts: { hdevil: "cackle", hsweat: "fan", hroast: "hot", hboil: "boil", hguitar: "flame" },
-                 lines: ["Turn up the heat!", "Hot hot HOT!"] },
     feast:     { acts: { cwarrior: "horn", cmaiden: "horn", cboar: "sniff", cghost: "laugh", cwizard: "read" },
                  lines: ["To the feast!", "Sláinte mhath!"] }
   };
+  (function(){ for(var wid in WORLDS) if(WORLDS.hasOwnProperty(wid)){ var g = WORLDS[wid].groups || {};
+    for(var gn in g) if(g.hasOwnProperty(gn)){ var key = GROUPS[gn] ? gn + "_" + wid : gn; GROUPS[key] = { acts: g[gn].acts || {}, lines: g[gn].lines || [] }; } } })();
   var groupT = rnd(240, 420), newBeers = [], newT = 0, lastGroup = "";
   function crew(){ var o = [], i, j; for(i = 0; i < worlds.length; i++) for(j = 0; j < worlds[i].buddies.length; j++) if(worlds[i].buddies[j].rep.fixed) o.push(worlds[i].buddies[j]); return o; }
   function group(name, line){

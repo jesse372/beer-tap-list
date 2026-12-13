@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
+<script src="buddies/worlds.js"></script>
 <script>(function(){var d=document.documentElement;function f(){var t=matchMedia("(pointer: coarse)").matches||"ontouchstart" in window,sw=Math.min(screen.width,screen.height);d.style.zoom="";var r=innerWidth/sw,z=(t&&sw<700&&r>1.2)?r:1;d.style.zoom=z>1?z.toFixed(3):"";d.style.setProperty("--ak-vh",(innerHeight/z/100)+"px")}f();addEventListener("resize",f)})();</script>
 <meta name="apple-mobile-web-app-title" content="Tap List">
 <link rel="manifest" href="edit.webmanifest">
@@ -2293,13 +2294,22 @@ body.ak a{color:inherit;text-decoration:none}
   $("artwork").addEventListener("change", function(){ data.artwork = this.checked; touched(); });
   /* TV style: Classic (the original board) or New (modern + beer buddies) */
   function paintTvStyle(){
-    var v = data && (data.tvStyle === "new" || data.tvStyle === "dark" || data.tvStyle === "dolby") ? data.tvStyle : "classic";
+    var v = data && (data.tvStyle === "new" || data.tvStyle === "dark" || data.tvStyle === "dolby" || (window.BEER_WORLDS && window.BEER_WORLDS[data.tvStyle])) ? data.tvStyle : "classic";
     var bs = document.querySelectorAll("#tvStyle .seg");
     for(var k = 0; k < bs.length; k++){
       var on = bs[k].getAttribute("data-v") === v;
       bs[k].classList.toggle("on", on); bs[k].setAttribute("aria-checked", on ? "true" : "false");
     }
   }
+  /* every finished world from the factory gets its own picture button */
+  (function(){
+    var WS = window.BEER_WORLDS || {}, box = $("tvStyle"); if(!box) return;
+    for(var id in WS) if(WS.hasOwnProperty(id) && WS[id].ready && !box.querySelector('[data-v="' + id + '"]')){
+      var b = document.createElement("button"); b.type = "button"; b.className = "seg"; b.setAttribute("data-v", id); b.setAttribute("role", "radio");
+      b.innerHTML = '<img alt="" src="buddies/previews/' + id + '.webp" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span></span>';
+      b.querySelector("span").textContent = WS[id].name || id; box.appendChild(b);
+    }
+  })();
   /* The TV styles are a surprise (Jesse 12-13): hidden unless this device was opened once with
      edit.html?styles=on (remembered on this device only); ?styles=off hides them again. */
   (function(){
@@ -2313,7 +2323,7 @@ body.ak a{color:inherit;text-decoration:none}
     /* Classic is the default, so it is stored as no setting at all: picking New then
        Classic again leaves nothing to publish. */
     var v = b.getAttribute("data-v");
-    if(v === "new" || v === "dark" || v === "dolby") data.tvStyle = v; else delete data.tvStyle;
+    if(v === "new" || v === "dark" || v === "dolby" || (window.BEER_WORLDS && window.BEER_WORLDS[v])) data.tvStyle = v; else delete data.tvStyle;
     paintTvStyle(); touched();
   });
   $("logoOnly").addEventListener("change", function(){ data.logoOnly = this.checked; touched(); });

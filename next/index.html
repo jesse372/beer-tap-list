@@ -1065,8 +1065,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/chars/cast.js?v=20261213-204748"></script>
-<script src="characters.js?v=20261213-204748"></script>
+<script src="buddies/worlds.js?v=20261213-213504"></script>
+<script src="buddies/chars/cast.js?v=20261213-213504"></script>
+<script src="characters.js?v=20261213-213504"></script>
 <script>
 (function(){
   "use strict";
@@ -1224,19 +1225,31 @@
   /* the animated scene styles: "new" = the Bar, "dark" = the Dark bar; anything else is Classic */
   /* painted-art styles built on the Dark layout: their own background, sign, tower and cast (zone prefix) */
   var THEMES = {
-    dolby: { bg: "dolby-bg.jpg", tower: "dolby-tower.webp", sign: "", baked: true, z: "c", flash: "lightning" },  /* sign painted into the background, on its scroll */
-    fish:  { bg: "fish-bg.jpg",  tower: "fish-tower.webp",  sign: "fish-sign.webp",  z: "f", flash: "lightning" },
-    hell:  { bg: "hell-bg.jpg",  tower: "hell-tower.webp",  sign: "", z: "h", flash: "lava", lamp: "hell-brazier.webp" },
-    xmas:  { bg: "xmas-bg.jpg",  tower: "xmas-tower.webp",  sign: "xmas-sign.webp", z: "x", flash: "snow" }
+    dolby: { bg: "dolby-bg.jpg", tower: "dolby-tower.webp", sign: "", baked: true, z: "c", flash: "lightning" }  /* sign painted into the background, on its scroll */
   };
+  /* every world built by the factory (buddies/worlds.js): its own background with the sign baked in, tower, lamp,
+     card colours and cast. A style that isn't built yet simply isn't here, so the board shows Classic instead. */
+  (function(){
+    var WS = window.BEER_WORLDS || {}, css = "";
+    for(var id in WS) if(WS.hasOwnProperty(id)){
+      var w = WS[id], c = w.card || {};
+      THEMES[id] = { bg: w.bg, tower: w.tower, sign: "", baked: true, z: w.z, flash: w.flash, lamp: w.lamp, glow: w.glow, glowsoft: w.glowsoft };
+      var sel = "body.style-new.theme-dark.theme-" + id;
+      css += sel + " .tap," + sel + ".bg-photo .tap{border:calc(.3 * var(--u)) solid " + (c.border || "#ccc") + ";border-radius:calc(1.8 * var(--u));" +
+             "background:linear-gradient(180deg," + (c.bg1 || "rgba(20,20,20,.93)") + "," + (c.bg2 || "rgba(10,10,10,.93)") + ");" +
+             "box-shadow:0 0 calc(1.4 * var(--u)) " + (c.glow || "rgba(0,0,0,.4)") + ",0 calc(.5 * var(--u)) calc(1.2 * var(--u)) rgba(0,0,0,.55)}" +
+             sel + " .tap::before{display:none}" + sel + " .name," + sel + " .stat .v{color:" + (c.name || "#fff") + "}" +
+             sel + " .style{color:" + (c.style || "#ffd23f") + "}";
+    }
+    if(css){ var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st); }
+  })();
   function artTheme(){ return data && THEMES[data.tvStyle] || null; }
   function isScene(){ return !!data && (data.tvStyle === "new" || data.tvStyle === "dark" || !!THEMES[data.tvStyle]); }
   function glowVars(hex){
     if(!isScene()) return "";
     if(data.tvStyle === "dark") return ";--glow:hsl(30,90%,52%);--glowsoft:hsla(30,90%,52%,.22)";
     if(data.tvStyle === "dolby") return ";--glow:hsl(270,15%,82%);--glowsoft:hsla(275,80%,60%,.22)";
-    if(data.tvStyle === "fish") return ";--glow:hsl(38,95%,58%);--glowsoft:hsla(200,80%,55%,.22)";
-    if(data.tvStyle === "hell") return ";--glow:hsl(14,95%,52%);--glowsoft:hsla(10,95%,50%,.25)";
+    if(THEMES[data.tvStyle] && THEMES[data.tvStyle].glow) return ";--glow:" + THEMES[data.tvStyle].glow + ";--glowsoft:" + (THEMES[data.tvStyle].glowsoft || "transparent");
     var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
     var r = 227, g = 173, b = 66;
     if(m){ r = parseInt(m[1].substr(0,2),16); g = parseInt(m[1].substr(2,2),16); b = parseInt(m[1].substr(4,2),16); }
@@ -1355,7 +1368,7 @@
           lamps += '<div class="nb-lamp ' + lp[1] + '" style="left:' + lp[0] + '%"><div class="halo"></div>' +
                    '<img alt="" src="' + A + 'lamp.webp" onerror="this.onerror=null;this.src=\'' + A + 'bulb.webp\'"><img class="lit" alt="" src="' + A + 'lamp.webp" onerror="this.style.display=\'none\'" style="-webkit-filter:brightness(1.3);filter:brightness(1.3)"></div>';
         });
-        L.innerHTML = T ? (T.lamp ? lamps.replace(/lamp\.webp/g, T.lamp) : "") : lamps;
+        L.innerHTML = T ? (T.lamp ? lamps.replace(/lamp\.webp/g, T.lamp).replace(/bulb\.webp/g, T.lamp) : "") : lamps;
       }
       if(first) (function leaves(){
         function one(){
@@ -1921,7 +1934,7 @@
   var PREVIEW   = /[?&]preview=1/.test(location.search || "");
   /* ?style=dark | bar | classic: try a TV style on this one screen without publishing it
      (Jesse 12-13: so the new look can be checked on a TV and stay a surprise) */
-  var FORCE_STYLE = (function(){ var m = /[?&]style=(dark|bar|classic|dolby|fish|hell|xmas)\b/i.exec(location.search || ""); return m ? m[1].toLowerCase() : ""; })();
+  var FORCE_STYLE = (function(){ var m = /[?&]style=(dark|bar|classic|[a-z]{3,12})\b/i.exec(location.search || ""); return m ? m[1].toLowerCase() : ""; })();
   /* Christmas Day (Jesse 12-13): the Christmas style switches itself on for 25 December (TV's own clock),
      whatever style is chosen, and only once its art is actually there; "xmasAuto": false turns it off */
   function isXmasDay(){ var n = new Date(); return n.getMonth() === 11 && n.getDate() === 25; }
@@ -2039,7 +2052,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261213-204758";
+  var BUILD = "20261213-213515";
 
   (function(){
     function check(){
@@ -2081,7 +2094,8 @@
       var doodle = window.DOODLE || "", i, d, cast = [];
       /* Bar / Dark / Celts Dolby: it rains that board's own beer buddies instead */
       if(isScene() && window.BEER_CAST){
-        var pre = artTheme() ? new RegExp("^" + artTheme().z + "(warrior|ghost|wizard|boar|maiden|cheer|trout|boat|wader|flung|devil|sweat|roast|boil|guitar)$") : data.tvStyle === "dark" ? /^d[a-z]+$/ : /^(guitar|chef|skater|cowboy|dancer|stout|sitter|fisher)$/;
+        var wcast = (window.BEER_WORLDS && window.BEER_WORLDS[data.tvStyle] && window.BEER_WORLDS[data.tvStyle].cast || []).map(function(c){ return c.id; });
+        var pre = wcast.length ? new RegExp("^(" + wcast.join("|") + ")$") : data.tvStyle === "dolby" ? /^c(warrior|ghost|wizard|boar|maiden)$/ : data.tvStyle === "dark" ? /^d[a-z]+$/ : /^(guitar|chef|skater|cowboy|dancer|stout|sitter|fisher)$/;
         for(var cn in window.BEER_CAST) if(pre.test(cn)) cast.push("buddies/chars/" + cn + "-base.webp?v=" + window.BEER_CAST[cn].v);
       }
       for(i = 0; i < 60; i++){
