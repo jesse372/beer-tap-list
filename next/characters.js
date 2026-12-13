@@ -201,6 +201,32 @@
   ACTS.dlounge.mag2 = { w: 3, dur: [4.2, 4.2], fps: 1.2, once: true, seq: S("mag", [1, 2, 3, 4, 0]), say: ["Ha!"] };
   ACTS.dlounge.fan2 = { w: 3, dur: [3.6, 3.6], fps: 1.4, once: true, seq: S("fan", [1, 2, 3, 4, 0]), say: ["Phew, hot one."] };
   ACTS.dlounge.wave2 = { w: 3, dur: [3.3, 3.3], fps: 1.5, once: true, seq: S("wave", [1, 2, 3, 4, 0]), say: ["Hey there.", "Lookin' good."] };
+  /* ---- CELTS DOLBY: five fixed-spot Celtic characters, 4-frame painted sheets like Dark ---- */
+  ACTS.cwarrior = { zone: "cledge", fixed: true, slot: 0.15, scale: 0.95, idle: IDLE,
+    roar:  { w: 4, dur: [3.4, 3.4], fps: 1.6, once: true, seq: S("roar", [1, 2, 2, 3, 4, 0]), say: ["FOR MADLAD!", "AAARGH!", "Who wants a fight?"] },
+    flex:  { w: 3, dur: [3.6, 3.6], fps: 1.4, once: true, seq: S("flex", [1, 2, 3, 4, 0]), say: ["Look at these guns!", "Brewed strong."] },
+    horn:  { w: 4, dur: [3.8, 3.8], fps: 1.4, once: true, seq: S("horn", [1, 2, 2, 3, 4, 0]), fx: "foam", say: ["SLÁINTE!", "Fill it up!"] },
+    beard: { w: 2, dur: [3.6, 3.6], fps: 1.3, once: true, seq: S("beard", [1, 2, 3, 4, 0]) } };
+  ACTS.cghost = { zone: "cledge", fixed: true, slot: 0.86, scale: 0.9, idle: { w: 1.5, dur: [2, 4], fps: 1, seq: ["base"], bob: 0.03, sway: 4 },
+    boo:    { w: 4, dur: [3.2, 3.2], fps: 1.6, once: true, seq: S("boo", [1, 2, 3, 4, 0]), say: ["BOO!", "Ooooh!"] },
+    swirl:  { w: 3, dur: [3, 3], fps: 2, once: true, seq: S("swirl", [1, 2, 3, 4, 0]), sway: 8 },
+    laugh:  { w: 3, dur: [3, 3], fps: 1.8, once: true, seq: S("laugh", [1, 2, 3, 4, 0]), say: ["Mwahaha!", "Ha! Classic!"] },
+    vanish: { w: 2, dur: [3.6, 3.6], fps: 1.3, once: true, seq: S("vanish", [1, 2, 3, 4, 0]), say: ["Now you see me..."] } };
+  ACTS.cwizard = { zone: "cfloor", fixed: true, slot: 0.12, scale: 0.92, idle: IDLE,
+    cast:   { w: 4, dur: [3.4, 3.4], fps: 1.6, once: true, seq: S("cast", [1, 2, 3, 3, 4, 0]), fxOn: { cast2: "stars" }, say: ["Hoppus maximus!", "Abra-ca-brewski!"] },
+    beard:  { w: 3, dur: [3.6, 3.6], fps: 1.3, once: true, seq: S("beard", [1, 2, 3, 4, 0]), say: ["Not again..."] },
+    sneeze: { w: 2, dur: [3.2, 3.2], fps: 1.6, once: true, seq: S("sneeze", [1, 2, 3, 4, 0]), say: ["ACHOO!", "Bless me."] },
+    read:   { w: 3, dur: [3.8, 3.8], fps: 1.2, once: true, seq: S("read", [1, 2, 3, 4, 0]), say: ["Ye olde recipe...", "Add more hops."] } };
+  ACTS.cboar = { zone: "cfloor", fixed: true, slot: 0.4, scale: 0.8, idle: { w: 1.5, dur: [2, 4], fps: 1, seq: ["base"], bob: 0.01 },
+    snort:  { w: 4, dur: [3, 3], fps: 1.8, once: true, seq: S("snort", [1, 2, 3, 4, 0]), fx: "dust" },
+    sniff:  { w: 3, dur: [3.6, 3.6], fps: 1.4, once: true, seq: S("sniff", [1, 2, 3, 4, 0]), fx: "dust" },
+    roll:   { w: 2, dur: [3.4, 3.4], fps: 1.4, once: true, seq: S("roll", [1, 2, 3, 4, 0]) },
+    squeal: { w: 2, dur: [2.8, 2.8], fps: 1.8, once: true, seq: S("squeal", [1, 2, 3, 4, 0]), say: ["SQUEEE!", "Oink!"] } };
+  ACTS.cmaiden = { zone: "cfloor", fixed: true, slot: 0.86, scale: 0.92, idle: IDLE,
+    cry:     { w: 4, dur: [3.2, 3.2], fps: 1.6, once: true, seq: S("cry", [1, 2, 3, 4, 0]), say: ["CHARGE!", "For the clan!"] },
+    twirl:   { w: 3, dur: [3, 3], fps: 1.8, once: true, seq: S("twirl", [1, 2, 3, 4, 0]) },
+    sharpen: { w: 2, dur: [3.6, 3.6], fps: 1.3, once: true, seq: S("sharpen", [1, 2, 3, 4, 0]), say: ["Ouch."] },
+    horn:    { w: 3, dur: [3.8, 3.8], fps: 1.4, once: true, seq: S("horn", [1, 2, 3, 4, 0]), fx: "foam", say: ["SLÁINTE!", "To the clan!"] } };
   /* in-between frames (Jesse 12-13 "smoother"): wherever a painted halfway pose "<move>b<n>" exists
      (halfway from pose n to n+1; b4 = from 4 back to 1), slot it in and speed the frame rate up to
      match, so the move takes the same time but flows instead of jumping between four poses */
@@ -618,9 +644,9 @@
   }
   World.prototype.measure = function(){
     this.W = this.stage.clientWidth || 1280; this.H = this.stage.clientHeight || 200;
-    var ledge = this.zone === "ledge" || this.zone === "dledge";
-    this.charH = ledge ? this.H * (this.zone === "dledge" ? 1.15 : 1.0) : this.H * 0.9;
-    this.floor = ledge ? this.H * (this.zone === "dledge" ? 1.25 : 1.5) : this.H * (this.zone === "dfloor" ? 0.84 : 0.94);
+    var fixedZone = /^[dc](floor|ledge)$/.test(this.zone), ledge = /ledge$/.test(this.zone);
+    this.charH = ledge ? this.H * (fixedZone ? 1.15 : 1.0) : this.H * 0.9;
+    this.floor = ledge ? this.H * (fixedZone ? 1.25 : 1.5) : this.H * (fixedZone ? 0.84 : 0.94);
     /* how far up the ladder goes: from the bar to the top of the beer list (about 25% down the screen) */
     var r = this.stage.getBoundingClientRect ? this.stage.getBoundingClientRect() : { top: 0 };
     this.climbH = Math.max(this.H, r.top + this.floor - (window.innerHeight || 1080) * 0.245);
@@ -677,7 +703,7 @@
     }
   };
   World.prototype.cast = function(){
-    if(this.zone.charAt(0) === "d" && this.zone !== "dancer"){ if(!this.buddies.length) this.castFixed(); return; }
+    if(/^[dc](floor|ledge)$/.test(this.zone)){ if(!this.buddies.length) this.castFixed(); return; }
     var want = [], k, i;
     for(k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === this.zone && CAST[k]) want.push(k);
     if(this.buddies.length) return;
@@ -734,7 +760,13 @@
     "dcowboy:tip2": [["dlounge", "wave2"]],
     "dcowboy:harmonica": [["dguitar", "drum2"], ["dbottle", "tune2"]],
     "dbottle:balance": [["dcowboy", "thumbs"], ["dlounge", "laugh"]],
-    "dbottle:tune2": [["dcowboy", "boots2"]]
+    "dbottle:tune2": [["dcowboy", "boots2"]],
+    "cwarrior:roar": [["cboar", "squeal"], ["cmaiden", "cry"], ["cghost", "laugh"]],
+    "cwarrior:horn": [["cmaiden", "horn"]], "cmaiden:horn": [["cwarrior", "horn"]],
+    "cghost:boo": [["cboar", "squeal"], ["cwizard", "sneeze"], ["cwarrior", "roar"]],
+    "cwizard:cast": [["cghost", "swirl"], ["cboar", "squeal"], ["cmaiden", "twirl"]],
+    "cwizard:sneeze": [["cghost", "laugh"], ["cwarrior", "flex"]],
+    "cboar:roll": [["cghost", "laugh"]], "cmaiden:cry": [["cwarrior", "roar"]]
   };
   function anyone(name){ for(var i = 0; i < worlds.length; i++){ var b = worlds[i].get(name); if(b) return b; } return null; }
   /* can this one drop what it's doing to react? (never mid-gag, never mid-story) */
@@ -858,7 +890,7 @@
         var b = p.follow, pop = Math.min(1, p.t / 0.18);
         /* Dark floor: beside the head, not above it, so a bubble never covers the bottom beer card */
         var bx = b.x, by = this.floor - b.y - b.h * 1.0, ax = "-50%";
-        if(this.zone === "dfloor"){ var side = b.x > this.W * 0.6 ? -1 : 1; bx = b.x + side * b.wd * 0.32; by = this.floor - b.y - b.h * 0.72; ax = side > 0 ? "0%" : "-100%"; }
+        if(this.zone === "dfloor" || this.zone === "cfloor"){ var side = b.x > this.W * 0.6 ? -1 : 1; bx = b.x + side * b.wd * 0.32; by = this.floor - b.y - b.h * 0.72; ax = side > 0 ? "0%" : "-100%"; }
         p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + bx.toFixed(1) + "px," + by.toFixed(1) + "px,0) translate(" + ax + ",-100%) scale(" + (0.6 + 0.4 * pop).toFixed(2) + ")";
         p.el.style.opacity = Math.min(1, a * 5).toFixed(2);
         continue;
@@ -911,7 +943,8 @@
   /* every 10-15 minutes the whole Dark crew does something together (rare on purpose, so it's
      an event); a new beer on the board gets a cheer within seconds */
   var GROUPS = {
-    toast:     { acts: { dbottle: "toast", dlounge: "toast2", dcowboy: "thumbs", dguitar: "request2", dchef: "flip" },
+    toast:     { acts: { dbottle: "toast", dlounge: "toast2", dcowboy: "thumbs", dguitar: "request2", dchef: "flip",
+                          cwarrior: "horn", cmaiden: "horn", cghost: "laugh", cwizard: "cast", cboar: "snort" },
                  lines: ["Cheers to the brewers!", "To MadLad!", "Bottoms up, everyone!"] },
     singalong: { acts: { dguitar: "ballad2", dbottle: "tune2", dcowboy: "harmonica", dchef: "dance", dlounge: "wave2" },
                  lines: ["Everybody sing!", "One more chorus!"], fx: "notes" },

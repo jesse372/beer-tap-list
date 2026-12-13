@@ -975,11 +975,12 @@ body.ak a{color:inherit;text-decoration:none}
   <h2>Screen</h2>
   <div class="card tvstylecard">
     <div class="tvstylehead"><strong>TV style</strong>
-      <div class="hint">Bar and Dark are animated boards with the beer buddies. Classic is the original.</div></div>
+      <div class="hint">Bar, Dark and Celts Dolby are animated boards with the beer buddies. Classic is the original.</div></div>
     <div class="segs" id="tvStyle" role="radiogroup" aria-label="TV style">
       <button type="button" class="seg" data-v="classic" role="radio">Classic</button>
       <button type="button" class="seg" data-v="new" role="radio">Bar</button>
       <button type="button" class="seg" data-v="dark" role="radio">Dark</button>
+      <button type="button" class="seg" data-v="dolby" role="radio">Celts Dolby</button>
     </div>
   </div>
   <details>
@@ -2250,7 +2251,7 @@ body.ak a{color:inherit;text-decoration:none}
   $("artwork").addEventListener("change", function(){ data.artwork = this.checked; touched(); });
   /* TV style: Classic (the original board) or New (modern + beer buddies) */
   function paintTvStyle(){
-    var v = data && (data.tvStyle === "new" || data.tvStyle === "dark") ? data.tvStyle : "classic";
+    var v = data && (data.tvStyle === "new" || data.tvStyle === "dark" || data.tvStyle === "dolby") ? data.tvStyle : "classic";
     var bs = document.querySelectorAll("#tvStyle .seg");
     for(var k = 0; k < bs.length; k++){
       var on = bs[k].getAttribute("data-v") === v;
@@ -2262,7 +2263,7 @@ body.ak a{color:inherit;text-decoration:none}
     /* Classic is the default, so it is stored as no setting at all: picking New then
        Classic again leaves nothing to publish. */
     var v = b.getAttribute("data-v");
-    if(v === "new" || v === "dark") data.tvStyle = v; else delete data.tvStyle;
+    if(v === "new" || v === "dark" || v === "dolby") data.tvStyle = v; else delete data.tvStyle;
     paintTvStyle(); touched();
   });
   $("logoOnly").addEventListener("change", function(){ data.logoOnly = this.checked; touched(); });

@@ -768,6 +768,17 @@
     margin:calc(-15 * var(--u)) 0 0 calc(-15 * var(--u));border-radius:50%;
     background:radial-gradient(circle, rgba(255,186,90,.55) 0%, rgba(255,140,40,.16) 35%, rgba(255,130,30,0) 68%)}
   .nb-lamp .lit{position:absolute;left:0;top:0}
+  /* ---- Celts Dolby (Jesse 12-13): painted Celtic scene, stone sign, carved tower, lightning ---- */
+  body.theme-dolby .nb-hop,body.theme-dolby .nb-vignette,body.theme-dolby .nb-logo,body.theme-dolby .nb-logo-halo,body.theme-dolby .nb-logo-surgehalo{display:none}
+  body.theme-dolby .nb-tower > img{-webkit-filter:none;filter:none;object-fit:contain}
+  body.style-new.theme-dolby #nbtitle img.dsign{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;mix-blend-mode:normal}
+  body.style-new.theme-dolby #nbtitle:before{display:none}
+  body.style-new.theme-dolby #nbtitle{width:calc(41 * var(--u));height:calc(17 * var(--u));margin-left:calc(-20.5 * var(--u));top:calc(.6 * var(--u))}
+  body.theme-dolby .nb-flash{position:absolute;left:0;top:0;right:0;height:45%;pointer-events:none;z-index:1;opacity:0;
+    background:radial-gradient(ellipse at 50% 0%, rgba(210,190,255,.55), rgba(160,120,255,0) 70%);
+    -webkit-animation:nbLightning 13s linear infinite;animation:nbLightning 13s linear infinite}
+  @-webkit-keyframes nbLightning{0%,71%,73%,75%,100%{opacity:0}72%{opacity:.9}74%{opacity:.5}}
+  @keyframes nbLightning{0%,71%,73%,75%,100%{opacity:0}72%{opacity:.9}74%{opacity:.5}}
   /* the lamps' warm light falling on the shelf characters below them, flickering with the lamp */
   .nb-spill{position:absolute;top:calc(4 * var(--u));width:calc(34 * var(--u));height:calc(30 * var(--u));margin-left:calc(-17 * var(--u));
     pointer-events:none;z-index:3;mix-blend-mode:screen;
@@ -813,6 +824,18 @@
   body.style-new.theme-dark .stats{border-left-color:rgba(240,194,122,.3)}
   body.style-new.theme-dark .stat .v{color:#efe2c6}
   body.style-new.theme-dark .stat .k{color:#e9d3a8}
+  /* Celts Dolby cards: dark purple-black with a light rounded ink border, like the approved mockup */
+  body.style-new.theme-dark.theme-dolby .tap,body.style-new.theme-dark.theme-dolby.bg-photo .tap{
+    border:calc(.35 * var(--u)) solid #ece6f2;border-radius:calc(1.8 * var(--u));
+    background:linear-gradient(180deg,rgba(34,20,48,.95) 0%,rgba(20,12,30,.95) 100%);
+    box-shadow:0 0 0 calc(.25 * var(--u)) #140c1c,0 calc(.5 * var(--u)) calc(1.2 * var(--u)) rgba(0,0,0,.55)}
+  body.style-new.theme-dark.theme-dolby .tap::before{display:none}
+  body.style-new.theme-dark.theme-dolby .numbadge{color:#fffaf0;border-right-color:rgba(236,230,242,.45)}
+  body.style-new.theme-dark.theme-dolby .name{color:#fffaf0}
+  body.style-new.theme-dark.theme-dolby .style{color:#ffd23f}
+  body.style-new.theme-dark.theme-dolby .stats{border-left-color:rgba(236,230,242,.45)}
+  body.style-new.theme-dark.theme-dolby .stat .v,body.style-new.theme-dark.theme-dolby .stat .k{color:#fffaf0}
+  body.theme-dark.theme-dolby .nb-tower > img{-webkit-filter:none;filter:none}
   body.style-new.theme-dark .pagehead{background:rgba(10,8,7,.85);color:#e8892b;border-color:#5a4630;box-shadow:0 0 calc(1.2 * var(--u)) rgba(255,140,40,.35)}
 
   /* ================= the sign: a neon "MADLAD BREWING" (both scene styles) =================
@@ -953,8 +976,8 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/chars/cast.js?v=20261213-155515"></script>
-<script src="characters.js?v=20261213-155515"></script>
+<script src="buddies/chars/cast.js?v=20261213-171512"></script>
+<script src="characters.js?v=20261213-171512"></script>
 <script>
 (function(){
   "use strict";
@@ -1110,10 +1133,11 @@
   /* New style: a bright, saturated version of the beer colour for the card's neon edge,
      so a stout still glows. Classic ignores these variables. */
   /* the animated scene styles: "new" = the Bar, "dark" = the Dark bar; anything else is Classic */
-  function isScene(){ return !!data && (data.tvStyle === "new" || data.tvStyle === "dark"); }
+  function isScene(){ return !!data && (data.tvStyle === "new" || data.tvStyle === "dark" || data.tvStyle === "dolby"); }
   function glowVars(hex){
     if(!isScene()) return "";
     if(data.tvStyle === "dark") return ";--glow:hsl(30,90%,52%);--glowsoft:hsla(30,90%,52%,.22)";
+    if(data.tvStyle === "dolby") return ";--glow:hsl(270,15%,82%);--glowsoft:hsla(275,80%,60%,.22)";
     var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
     var r = 227, g = 173, b = 66;
     if(m){ r = parseInt(m[1].substr(0,2),16); g = parseInt(m[1].substr(2,2),16); b = parseInt(m[1].substr(4,2),16); }
@@ -1193,21 +1217,22 @@
   var sceneBuilt = "", emblemFor = {}, cutFor = {}, LOGO_FACE_LEN = 49870;
   function buildScene(){
     var sc = el("nbscene"); if(!sc) return;
-    var dark = data.tvStyle === "dark";
+    var dolby = data.tvStyle === "dolby", dark = data.tvStyle === "dark" || dolby;
     if(sceneBuilt !== data.tvStyle){
       var first = !sceneBuilt;
       sceneBuilt = data.tvStyle;
       var A = "buddies/";
-      var html = (dark ? '<img class="nb-bgimg" alt="" src="' + A + 'dark-bg.jpg" onerror="this.onerror=null;this.className+=\' dim\';this.src=\'' + A + 'scene-bg.jpg\'">'
+      var html = (dark ? '<img class="nb-bgimg" alt="" src="' + A + (dolby ? 'dolby-bg.jpg' : 'dark-bg.jpg') + '" onerror="this.onerror=null;this.className+=\' dim\';this.src=\'' + A + 'scene-bg.jpg\'">'
                        : '<div class="nb-bg" style="background-image:url(' + A + 'scene-bg.jpg)"></div>') +
                  '<div class="nb-vignette"></div>' +
                  '<div class="nb-hop l"><img alt="" src="' + A + 'hop-vine.webp" onerror="this.parentNode.style.display=\'none\'"></div>' +
                  '<div class="nb-hop r"><img alt="" src="' + A + 'hop-vine.webp" onerror="this.parentNode.style.display=\'none\'"></div>' +
-                 '<div class="nb-tower" id="nbtower"><img alt="" src="' + A + 'tower.webp"><div class="nb-logo-surgehalo"></div><div class="nb-logo-halo"></div>' +
+                 '<div class="nb-tower" id="nbtower"><img alt="" src="' + A + (dolby ? 'dolby-tower.webp' : 'tower.webp') + '"><div class="nb-logo-surgehalo"></div><div class="nb-logo-halo"></div>' +
                    '<div class="nb-logo" id="nblogo"></div></div>' +
                  '<div class="nb-lights" id="nblights"></div>' +
                  '<div class="nb-ledge" id="nbledge"></div>' +
-                 (dark ? '<div class="nb-spill f2" style="left:6.5%"></div><div class="nb-spill f4" style="left:93.5%"></div>' : '');
+                 (dark && !dolby ? '<div class="nb-spill f2" style="left:6.5%"></div><div class="nb-spill f4" style="left:93.5%"></div>' : '') +
+                 (dolby ? '<div class="nb-flash"></div>' : '');
       sc.innerHTML = html;
       /* string lights: two swags across the top, bulbs hanging off them, each with its
          own flicker so they never pulse in step */
@@ -1231,7 +1256,7 @@
           lamps += '<div class="nb-lamp ' + lp[1] + '" style="left:' + lp[0] + '%"><div class="halo"></div>' +
                    '<img alt="" src="' + A + 'lamp.webp" onerror="this.onerror=null;this.src=\'' + A + 'bulb.webp\'"><img class="lit" alt="" src="' + A + 'lamp.webp" onerror="this.style.display=\'none\'" style="-webkit-filter:brightness(1.3);filter:brightness(1.3)"></div>';
         });
-        L.innerHTML = lamps;
+        L.innerHTML = dolby ? "" : lamps;
       }
       if(first) (function leaves(){
         function one(){
@@ -1383,7 +1408,7 @@
       t0.setAttribute("data-name", name + "|" + data.tvStyle);
       var words = name.split(/\s+/), w1 = words.shift() || "", w2 = words.join(" ");
       var spans = function(txt){ var o = "", c; for(var li = 0; li < txt.length; li++){ c = txt.charAt(li); o += c === " " ? " " : '<span class="nl">' + esc(c) + '</span>'; } return o; };
-      t0.innerHTML = neonSign();
+      t0.innerHTML = data.tvStyle === "dolby" ? '<img class="dsign" alt="" src="buddies/dolby-sign.webp">' : neonSign();
     }
     el("nbsub").textContent = "On tap \u00b7 today\u2019s craft beers";
   }
@@ -1411,8 +1436,8 @@
 
     var bg = data.bg || "charcoal";
     if(!/^(charcoal|chalk|oak|slate|copper|photo)$/.test(bg)) bg = "charcoal";
-    var styleNew = isScene(), styleDark = data.tvStyle === "dark";
-    bodyClass = (rot ? "rot" + rot + " " : "") + "bg-" + bg + (data.logoBanner ? " banner" : "") + (styleNew ? " style-new" : "") + (styleDark ? " theme-dark" : "");
+    var styleNew = isScene(), styleDark = data.tvStyle === "dark" || data.tvStyle === "dolby";
+    bodyClass = (rot ? "rot" + rot + " " : "") + "bg-" + bg + (data.logoBanner ? " banner" : "") + (styleNew ? " style-new" : "") + (styleDark ? " theme-dark" : "") + (data.tvStyle === "dolby" ? " theme-dolby" : "");
     document.body.className = bodyClass;
     applyDim();
     applyBgPhoto(bg);
@@ -1580,7 +1605,7 @@
     var B = window.BeerBuddies; if(!B) return;
     if(!isScene()){ if(B.running()) B.stop(); budTheme = ""; return; }
     if(budTheme !== data.tvStyle){ if(B.running()) B.stop(); budTheme = data.tvStyle; }
-    var dark = data.tvStyle === "dark";
+    var dark = data.tvStyle === "dark", dolby = data.tvStyle === "dolby";
     var cols = [];
     (taps || []).forEach(function(t){
       if(t.status !== "coming" && t.status !== "kicked" && t.color) cols.push(t.color);
@@ -1589,8 +1614,8 @@
       var names = [];
       (taps || []).forEach(function(t){ if(t.status !== "coming" && t.status !== "kicked" && t.name) names.push(t.name); });
       if(B.beers) B.beers(names);
-      B.start(el("buddies"), cols, { zone: dark ? "dfloor" : "floor" });
-      if(el("nbledge")) B.start(el("nbledge"), cols.slice().reverse(), { zone: dark ? "dledge" : "ledge" });
+      B.start(el("buddies"), cols, { zone: dolby ? "cfloor" : dark ? "dfloor" : "floor" });
+      if(el("nbledge")) B.start(el("nbledge"), cols.slice().reverse(), { zone: dolby ? "cledge" : dark ? "dledge" : "ledge" });
     } catch(e){}
   }
 
@@ -1797,10 +1822,10 @@
   var PREVIEW   = /[?&]preview=1/.test(location.search || "");
   /* ?style=dark | bar | classic: try a TV style on this one screen without publishing it
      (Jesse 12-13: so the new look can be checked on a TV and stay a surprise) */
-  var FORCE_STYLE = (function(){ var m = /[?&]style=(dark|bar|classic)\b/i.exec(location.search || ""); return m ? m[1].toLowerCase() : ""; })();
+  var FORCE_STYLE = (function(){ var m = /[?&]style=(dark|bar|classic|dolby)\b/i.exec(location.search || ""); return m ? m[1].toLowerCase() : ""; })();
   function forceStyle(d){
     if(!FORCE_STYLE || !d) return d;
-    if(FORCE_STYLE === "classic") delete d.tvStyle; else d.tvStyle = FORCE_STYLE === "bar" ? "new" : "dark";
+    if(FORCE_STYLE === "classic") delete d.tvStyle; else d.tvStyle = FORCE_STYLE === "bar" ? "new" : FORCE_STYLE;
     return d;
   }
   var DRAFT_KEY = "tapdraft.v1";
@@ -1903,7 +1928,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261213-155929";
+  var BUILD = "20261213-172306";
 
   (function(){
     function check(){
