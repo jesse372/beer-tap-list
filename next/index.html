@@ -834,6 +834,11 @@
     -webkit-animation:nbLava 6s ease-in-out infinite alternate;animation:nbLava 6s ease-in-out infinite alternate}
   @-webkit-keyframes nbLava{from{opacity:.25}to{opacity:.8}}
   @keyframes nbLava{from{opacity:.25}to{opacity:.8}}
+  body.theme-art .nb-flash.snow{opacity:1;height:100%;-webkit-animation:none;animation:none;
+    background-image:radial-gradient(circle, rgba(255,255,255,.9) 0 1.5px, rgba(255,255,255,0) 2px),radial-gradient(circle, rgba(255,255,255,.7) 0 1px, rgba(255,255,255,0) 1.5px);
+    background-size:120px 120px,70px 70px;-webkit-animation:nbSnow 14s linear infinite;animation:nbSnow 14s linear infinite}
+  @-webkit-keyframes nbSnow{from{background-position:0 0,0 0}to{background-position:40px 120px,-30px 140px}}
+  @keyframes nbSnow{from{background-position:0 0,0 0}to{background-position:40px 120px,-30px 140px}}
   @keyframes nbLightning{0%,71%,73%,75%,100%{opacity:0}72%{opacity:.9}74%{opacity:.5}}
   /* the lamps' warm light falling on the shelf characters below them, flickering with the lamp */
   .nb-spill{position:absolute;top:calc(4 * var(--u));width:calc(34 * var(--u));height:calc(30 * var(--u));margin-left:calc(-17 * var(--u));
@@ -1042,8 +1047,8 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/chars/cast.js?v=20261213-180122"></script>
-<script src="characters.js?v=20261213-180122"></script>
+<script src="buddies/chars/cast.js?v=20261213-180350"></script>
+<script src="characters.js?v=20261213-180350"></script>
 <script>
 (function(){
   "use strict";
@@ -1203,7 +1208,8 @@
   var THEMES = {
     dolby: { bg: "dolby-bg.jpg", tower: "dolby-tower.webp", sign: "dolby-sign.webp", z: "c", flash: "lightning" },
     fish:  { bg: "fish-bg.jpg",  tower: "fish-tower.webp",  sign: "fish-sign.webp",  z: "f", flash: "lightning" },
-    hell:  { bg: "hell-bg.jpg",  tower: "hell-tower.webp",  sign: "", z: "h", flash: "lava", lamp: "hell-brazier.webp" }
+    hell:  { bg: "hell-bg.jpg",  tower: "hell-tower.webp",  sign: "", z: "h", flash: "lava", lamp: "hell-brazier.webp" },
+    xmas:  { bg: "xmas-bg.jpg",  tower: "xmas-tower.webp",  sign: "xmas-sign.webp", z: "x", flash: "snow" }
   };
   function artTheme(){ return data && THEMES[data.tvStyle] || null; }
   function isScene(){ return !!data && (data.tvStyle === "new" || data.tvStyle === "dark" || !!THEMES[data.tvStyle]); }
@@ -1897,7 +1903,17 @@
   var PREVIEW   = /[?&]preview=1/.test(location.search || "");
   /* ?style=dark | bar | classic: try a TV style on this one screen without publishing it
      (Jesse 12-13: so the new look can be checked on a TV and stay a surprise) */
-  var FORCE_STYLE = (function(){ var m = /[?&]style=(dark|bar|classic|dolby|fish|hell)\b/i.exec(location.search || ""); return m ? m[1].toLowerCase() : ""; })();
+  var FORCE_STYLE = (function(){ var m = /[?&]style=(dark|bar|classic|dolby|fish|hell|xmas)\b/i.exec(location.search || ""); return m ? m[1].toLowerCase() : ""; })();
+  /* Christmas Day (Jesse 12-13): the Christmas style switches itself on for 25 December (TV's own clock),
+     whatever style is chosen, and only once its art is actually there; "xmasAuto": false turns it off */
+  function isXmasDay(){ var n = new Date(); return n.getMonth() === 11 && n.getDate() === 25; }
+  function xmasReady(){ return !!(window.BEER_CAST && window.BEER_CAST.xsanta); }
+  var xmasOn = false;
+  function christmas(d){
+    xmasOn = !!(d && !FORCE_STYLE && d.xmasAuto !== false && isXmasDay() && xmasReady());
+    if(xmasOn) d.tvStyle = "xmas";
+    return d;
+  }
   function forceStyle(d){
     if(!FORCE_STYLE || !d) return d;
     if(FORCE_STYLE === "classic") delete d.tvStyle; else d.tvStyle = FORCE_STYLE === "bar" ? "new" : FORCE_STYLE;
@@ -1927,7 +1943,7 @@
       /* Keep the last good list so a boot before the wifi is up still shows beers. */
       try { localStorage.setItem(CACHE_KEY, stamp); } catch(e){}
       if(stamp === lastStamp) return;      /* unchanged - don't restart the rotation */
-      lastStamp = stamp; data = forceStyle(json); render();
+      lastStamp = stamp; data = christmas(forceStyle(json)); render();
       if(pollLevels) pollLevels();
     }
     function fail(){
@@ -1936,7 +1952,7 @@
       var cached = null;
       try { cached = localStorage.getItem(CACHE_KEY); } catch(e){}
       if(cached){
-        try { data = forceStyle(JSON.parse(cached)); lastStamp = cached; render(); return; } catch(e){}
+        try { data = christmas(forceStyle(JSON.parse(cached))); lastStamp = cached; render(); return; } catch(e){}
       }
       data = FALLBACK; render();
     }
@@ -1964,6 +1980,8 @@
 
   load();
   setInterval(load, 60000);
+  /* at midnight going into (and out of) Christmas Day, redraw even though the beer list hasn't changed */
+  setInterval(function(){ if((!FORCE_STYLE && isXmasDay() && xmasReady() && (!data || data.xmasAuto !== false)) !== xmasOn){ lastStamp = ""; load(); } }, 60000);
 
   /* Prices change on the clock, but render() only runs when the data changes — so
      watch for the window opening or closing and redraw on the transition. */
@@ -2003,7 +2021,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261213-180131";
+  var BUILD = "20261213-180400";
 
   (function(){
     function check(){
