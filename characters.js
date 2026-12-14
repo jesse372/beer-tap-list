@@ -1106,9 +1106,12 @@
     if(due && due !== smokoKey){ smokoKey = due; startSmoko(); }
     if(smokoT <= 0) return false;
     smokoT -= dt; smokoSay -= dt;
+    /* nobody whinges until the whole crew has shuffled into the huddle, and only smokers talk */
+    var bsAll = allBuddies(), walking = bsAll.some(function(b){ return b.g && b.g.dyn && b.g.steps[b.si] && b.g.steps[b.si].walkTo === "spot"; });
+    if(walking) smokoSay = Math.max(smokoSay, 1.5);
     if(smokoSay <= 0 && smokoT > 25){
       smokoSay = rnd(5, 9);
-      var bs = allBuddies().filter(function(b){ return !b.away; });
+      var bs = bsAll.filter(function(b){ return !b.away && ((b.g && b.g.dyn && b.g.steps[b.si] && !b.g.steps[b.si].walkTo) || b.act === "_smoko"); });
       if(bs.length){ var b = pick(bs), z = b.w.zone.charAt(0), extra = WORLD_SMOKE[z] || [];
         b.w.say(b, pick(Math.random() < 0.3 && extra.length ? extra : SMOKE_LINES), true); }
     }
