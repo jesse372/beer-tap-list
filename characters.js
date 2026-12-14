@@ -1184,6 +1184,8 @@
    New painted moves (yawn, search, hung, hot, sad) and kit (keg/bucket) switch on by themselves once they exist. */
   var LIFE = { open: 7, close: 22, closed: false, knocked: false, lat: -31.55, lon: 115.63, wx: null, wxT: 0,
                goneBeers: [], kegT: 0, guestT: rnd(1800, 5400), lost: null, lostT: rnd(600, 1500), moodT: 0, drip: null };
+  /* ?allday=1: a preview that never closes (Jesse looking at the styles at night) */
+  if(/[?&]allday=1\b/.test(location.search)){ LIFE.allday = true; LIFE.open = 0; LIFE.close = 0; }
   var KIT = {};                                           /* kit-keg-dark.webp etc: which exist */
   function kitStyle(w){ var z = /^([a-z])(floor|ledge)$/.exec(w.zone); var m = { d: "dark", c: "dolby", f: "fish", h: "hell", x: "xmas" };
     return z && m[z[1]] ? m[z[1]] : "dark"; }
@@ -1520,7 +1522,7 @@
     group: function(name){ group(name); },
     smoko: function(){ smokoKey = "test" + Date.now(); startSmoko(); },
     /* the working day + the rest of LIFE: hours from the board's dim settings; test hooks */
-    hours: function(open, close){ if(open != null && !isNaN(open)) LIFE.open = +open; if(close != null && !isNaN(close)) LIFE.close = +close; },
+    hours: function(open, close){ if(LIFE.allday) return; if(open != null && !isNaN(open)) LIFE.open = +open; if(close != null && !isNaN(close)) LIFE.close = +close; },
     where: function(lat, lon){ LIFE.lat = lat; LIFE.lon = lon; LIFE.wxT = 0; },
     weather: function(w){ LIFE.wx = w; LIFE.moodT = 0; },
     keg: function(beer, rip){ return kegRun(beer, rip); },
