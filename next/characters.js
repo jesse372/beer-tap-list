@@ -469,6 +469,7 @@
     var g = { steps: steps, dyn: true, onEnd: onEnd };
     this.act = "gag:outing"; this.a = { gag: g, fps: 3 }; this.g = g; this.si = -1; this.sT = 0; this.actT = 0;
     this.lastAct = this.act; this.rot = 0; this.climbFrom = 0; this.gagSpot = spot; this.roaming = true; this.pend = null;
+    if(this.prop && this.name !== "chef" && this.rep.fixed){ this.w.placeProp(this); this.prop.style.display = ""; this.propOut = true; }
     this.nextStep();
   };
   Buddy.prototype.gag = function(name){
@@ -505,7 +506,7 @@
     this.dur = a.dur ? rnd(a.dur[0], a.dur[1]) : 99;
     this.stepLen = 0; if(!a.travel) this.spd = 0;
     /* looping acts stop after about one and a half rounds, so nobody repeats the same moves for long */
-    if(a.dur && !a.once && !a.travel && !this.rep.fixed){
+    if(a.dur && !a.once && !a.travel && !this.rep.fixed && name !== "_smoko"){
       var cyc = (a.seq || a.shuffle || [0]).length / (a.fps || 3);
       this.dur = Math.min(this.dur, Math.max(2.6, cyc * 1.05));
     }
@@ -612,6 +613,8 @@
     if((this.sT >= st.t || (st.walkTo && arrived)) && !this.nextStep()){
       var gone = this.g.enters, done = this.g.onEnd; this.g = null; this.act = null; this.offTo = null; if(this.w.ladder) this.w.ladder(this, "lower", 1);
       if(done){ this.roaming = false; done(this); }
+      if(this.propOut){ var me = this, pe = this.prop; this.propOut = false;
+        setTimeout(function(){ if(!me.propOut) pe.style.display = "none"; }, 900); }   /* base (with its prop) has faded in first */
       if(gone) this.goAway();
     }
   };
@@ -711,6 +714,7 @@
       /* fixed-spot characters keep their spot when the screen changes size (a phone turned sideways
          left the cowboy sitting under the sign) */
       if(b.rep.fixed && b.rep.slot != null) b.x = b.rep.slot * this.W;
+      if(b.propOut) this.placeProp(b);
     }
   };
   World.prototype.rollTarget = function(){
@@ -753,6 +757,17 @@
     L2.style.transform = L2.style.webkitTransform = "translate3d(" + b.x.toFixed(1) + "px," + this.floor.toFixed(1) + "px,0) rotate(" + (ang * b.dir).toFixed(1) + "deg)";
     if(mode === "lower" && u >= 1) L2.style.display = "none";
   };
+  World.prototype.makeProp = function(b){
+    var g = document.createElement("div"); g.className = "bb2 bb2-prop";
+    var gi = document.createElement("div"); gi.className = "bb2-in";
+    var im = document.createElement("img"); im.alt = ""; im.src = BASE + "prop-" + b.name + ".webp?v=" + CAST[b.name].v; im.style.opacity = 1;
+    gi.appendChild(im); g.appendChild(gi); this.stage.insertBefore(g, this.stage.firstChild);
+    g.style.display = "none"; b.prop = g; b.size();
+  };
+  World.prototype.placeProp = function(b){
+    if(!b.prop) return;
+    b.prop.style.transform = b.prop.style.webkitTransform = "translate3d(" + (b.rep.slot * this.W).toFixed(1) + "px," + this.floor.toFixed(1) + "px,0)";
+  };
   World.prototype.grillShown = function(on){ if(this.grill) this.grill.style.display = on ? "" : "none"; };
   World.prototype.castFixed = function(){
     for(var k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === this.zone && CAST[k]){
@@ -788,6 +803,12 @@
         g.style.transform = g.style.webkitTransform = "translate3d(" + this.grillX.toFixed(1) + "px," + this.floor.toFixed(1) + "px,0)";
         g.style.display = "none";
       }
+    }
+    /* painted-prop characters (Dark chef's grill, the boat, the cauldron...): the prop alone, left at the
+       slot while they're off on an outing, so props never vanish or walk off with them (Jesse 12-14) */
+    for(i = 0; i < this.buddies.length; i++){
+      var pb = this.buddies[i];
+      if(pb.name !== "chef" && pb.rep.fixed && pb.rep.slot != null && CAST[pb.name] && CAST[pb.name].prop) this.makeProp(pb);
     }
     /* only some start on screen; the rest turn up later */
     /* the chef is always at his barbecue; of the rest, only some start on screen */
@@ -903,6 +924,7 @@
     return pick(set).replace("{b}", pick(BEERS));
   }
   World.prototype.say = function(b, text, keep){
+    if(smokoT > 0 && !smokoTalk) return;                /* smoko: only the moaning in the huddle */
     /* now and then they talk about what's actually on tap */
     if(!keep && text && text.charAt(0) !== "*" && BEERS.length && b.name !== "cboar" && Math.random() < 0.28) text = beerLine(b) || text;
     var d = document.createElement("div"); d.className = "bb2-say"; d.textContent = text;
@@ -1097,18 +1119,25 @@
   }
   function allBuddies(){ var o = [], i, j; for(i = 0; i < worlds.length; i++) for(j = 0; j < worlds[i].buddies.length; j++) o.push(worlds[i].buddies[j]); return o; }
   function startSmoko(){
-    smokoT = SMOKO_SECS; smokoSay = 4;
-    var bs = allBuddies(), k = 0;
-    bs.forEach(function(b){
-      if(b.away || b.g) return;
+    smokoT = SMOKO_SECS; smokoSay = 4; smokoK = 0;
+    allBuddies().forEach(joinSmoko);
+  }
+  var smokoK = 0, smokoTalk = false, smokoSaid = [];
+  function joinSmoko(b){
+      if(b.away || b.g || b._smk === smokoKey) return;
+      /* smoke/walk frames not loaded yet: fetch them first, join on a later tick (shelf crew kept doing tricks) */
+      var need = [], fs = ["smoke1", "smoke2", "smoke3", "smoke4", "walk1", "walk2", "walk3", "walk4", "stand1", "stand2", "stand3", "stand4"];
+      for(var q = 0; q < fs.length; q++) if(has(b.name, fs[q]) && !ready(b.name, fs[q])) need.push(fs[q]);
+      if(need.length && smokoT > SMOKO_SECS - 60){ for(q = need.length - 1; q >= 0; q--) want(b.name, need[q], true); return; }
+      b._smk = smokoKey; var k = smokoK;
       var smoke = ready(b.name, "smoke1") ? S("smoke", [1, 2, 3, 4, 3, 2]) : ["base"];
       var walker = /floor$/.test(b.w.zone) && walkReady(b.name) && !(b.name === "chef" && b.atGrill) && !(b.rep.fixed && !b.rep.slot);
       if(walker){
-        var W = b.w.W, spot = Math.max(b.wd * 0.6, W * 0.07) + W * 0.08 * (k++);
+        var W = b.w.W, spot = Math.max(b.wd * 0.6, W * 0.07) + W * 0.08 * k; smokoK++;
         var stand = b.rep.fixed ? seqIf(b.name, "stand") : null, st = [];
         if(stand) st.push({ f: stand, fps: 3, t: 1.4 });
         st.push({ f: WALK, fps: 5, cut: true, walkTo: "spot", t: 99 });
-        st.push({ f: smoke, fps: 0.9, t: SMOKO_SECS - 30 });
+        st.push({ f: smoke, fps: 0.9, t: Math.max(20, smokoT - 30) });
         st.push({ f: WALK, fps: 4.5, cut: true, walkTo: b.rep.fixed ? "home" : "spot", t: 99 });
         if(stand) st.push({ f: stand.slice().reverse(), fps: 3, t: 1.4 });
         b.outing(st, spot, function(me){
@@ -1119,21 +1148,24 @@
         b.rep._smoko = b.rep._smoko || { w: 0, fps: 0.9, seq: smoke, dur: [SMOKO_SECS - 20, SMOKO_SECS - 20] };
         b.g = null; b.begin("_smoko");
       }
-    });
   }
   function tickSmoko(dt){
     var due = smokoDue();
     if(due && due !== smokoKey){ smokoKey = due; startSmoko(); }
     if(smokoT <= 0) return false;
     smokoT -= dt; smokoSay -= dt;
+    /* anyone busy with a gag when the whistle went joins as soon as they're free */
+    if(smokoT > SMOKO_SECS - 90) allBuddies().forEach(joinSmoko);
     /* nobody whinges until the whole crew has shuffled into the huddle, and only smokers talk */
     var bsAll = allBuddies(), walking = bsAll.some(function(b){ return b.g && b.g.dyn && b.g.steps[b.si] && b.g.steps[b.si].walkTo === "spot"; });
     if(walking) smokoSay = Math.max(smokoSay, 1.5);
     if(smokoSay <= 0 && smokoT > 25){
       smokoSay = rnd(5, 9);
       var bs = bsAll.filter(function(b){ return !b.away && ((b.g && b.g.dyn && b.g.steps[b.si] && !b.g.steps[b.si].walkTo) || b.act === "_smoko"); });
-      if(bs.length){ var b = pick(bs), z = b.w.zone.charAt(0), extra = WORLD_SMOKE[z] || [];
-        b.w.say(b, pick(Math.random() < 0.3 && extra.length ? extra : SMOKE_LINES), true); }
+      if(bs.length){ var b = pick(bs), z = /^[a-z](floor|ledge)$/.test(b.w.zone) ? b.w.zone.charAt(0) : "", extra = WORLD_SMOKE[z] || [];
+        var pool = (Math.random() < 0.3 && extra.length ? extra : SMOKE_LINES).filter(function(l){ return smokoSaid.indexOf(l) === -1; });
+        var line = pick(pool.length ? pool : SMOKE_LINES); smokoSaid.push(line); if(smokoSaid.length > 8) smokoSaid.shift();
+        smokoTalk = true; b.w.say(b, line, true); smokoTalk = false; }
     }
     return true;
   }
@@ -1237,7 +1269,7 @@
       if(newBeers.length && newT <= 0) newT = 4;
     },
     group: function(name){ group(name); },
-    smoko: function(){ startSmoko(); },
+    smoko: function(){ smokoKey = "test" + Date.now(); startSmoko(); },
     ladder: function(name){ var b = anyone(name); if(b && canLadder(b)){ ladderOuting(b); return true; } return false; },
     visit: function(name, mate){ var b = anyone(name), m = anyone(mate); if(b && m && canRoam(b)) visit(b, m); return !!(b && m && canRoam(b)); },
     say: function(name, text){ var b = anyone(name); if(b) b.w.say(b, text, true); },
