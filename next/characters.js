@@ -1196,7 +1196,9 @@
     return KIT[k] || (style !== "dark" && KIT[name + "-dark"]) || null;
   }
   function nowH(){ var d = new Date(); return d.getHours() + d.getMinutes() / 60; }
-  function isClosed(){ var h = nowH(), o = LIFE.open, c = LIFE.close; if(o === c) return false; return o < c ? (h < o || h >= c) : (h >= c && h < o); }
+  function isClosed(){ var h = nowH(), o = LIFE.open, c = LIFE.close; if(o === c) return false;
+    var dow = new Date().getDay(); if((dow === 5 || dow === 6) && o < c) c = 24;      /* Friday + Saturday: open till midnight (Jesse 12-14) */
+    return o < c ? (h < o || h >= c) : (h >= c && h < o); }
   function dayMood(){
     var d = new Date(), dow = d.getDay(), h = nowH(), wx = LIFE.wx || {};
     return { hung: dow === 1 && h < 14, party: (dow === 5 || dow === 6) && h >= 17, hot: wx.t != null && wx.t >= 34,
