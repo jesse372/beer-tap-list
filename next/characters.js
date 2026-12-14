@@ -772,6 +772,7 @@
   World.prototype.castFixed = function(){
     for(var k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === this.zone && CAST[k]){
       var b = new Buddy(this, k, ACTS[k].slot * this.W); b.dir = 1; b.t = rnd(0, 20); this.buddies.push(b);
+      if(b.rep.fixed && b.rep.slot != null && CAST[k].prop) this.makeProp(b);   /* the boat / cauldron / grill stays put on outings */
     }
   };
   World.prototype.cast = function(){
@@ -1126,11 +1127,11 @@
   function joinSmoko(b){
       if(b.away || b.g || b._smk === smokoKey) return;
       /* smoke/walk frames not loaded yet: fetch them first, join on a later tick (shelf crew kept doing tricks) */
-      var need = [], fs = ["smoke1", "smoke2", "smoke3", "smoke4", "walk1", "walk2", "walk3", "walk4", "stand1", "stand2", "stand3", "stand4"];
+      var need = [], fs = ["smoke1", "smoke2", "smoke3", "smoke4", "walk1", "walk2", "walk3", "walk4", "stand1", "stand2", "stand3", "stand4", "noprop"];
       for(var q = 0; q < fs.length; q++) if(has(b.name, fs[q]) && !ready(b.name, fs[q])) need.push(fs[q]);
       if(need.length && smokoT > SMOKO_SECS - 60){ for(q = need.length - 1; q >= 0; q--) want(b.name, need[q], true); return; }
       b._smk = smokoKey; var k = smokoK;
-      var smoke = ready(b.name, "smoke1") ? S("smoke", [1, 2, 3, 4, 3, 2]) : ["base"];
+      var smoke = ready(b.name, "smoke1") ? S("smoke", [1, 2, 3, 4, 3, 2]) : [b.prop ? (ready(b.name, "stand4") ? "stand4" : ready(b.name, "noprop") ? "noprop" : "base") : "base"];
       var walker = /floor$/.test(b.w.zone) && walkReady(b.name) && !(b.name === "chef" && b.atGrill) && !(b.rep.fixed && !b.rep.slot);
       if(walker){
         var W = b.w.W, spot = Math.max(b.wd * 0.6, W * 0.07) + W * 0.08 * k; smokoK++;
