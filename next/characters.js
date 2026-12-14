@@ -610,7 +610,7 @@
       "rotate(" + (lean * flip).toFixed(2) + "deg) scale(" + (fs * (2 - sq)).toFixed(3) + "," + sq.toFixed(3) + ")";
     this.sh.style.transform = this.sh.style.webkitTransform = "translate3d(0," + this.y.toFixed(1) + "px,0) scale(" + Math.max(0.4, 1 - this.y / H * 1.6).toFixed(2) + ",1)";
     if((this.sT >= st.t || (st.walkTo && arrived)) && !this.nextStep()){
-      var gone = this.g.enters, done = this.g.onEnd; this.g = null; this.act = null; this.offTo = null;
+      var gone = this.g.enters, done = this.g.onEnd; this.g = null; this.act = null; this.offTo = null; if(this.w.ladder) this.w.ladder(this, "lower", 1);
       if(done){ this.roaming = false; done(this); }
       if(gone) this.goAway();
     }
@@ -1059,6 +1059,26 @@
     if(stand) st.push({ f: stand.slice().reverse(), fps: 3, t: 1.4 });
     b.outing(st, spot, function(me){ me.x = (me.rep.slot || 0.5) * me.w.W; me.dir = 1; me.fc = 1; me.show("base"); });
   }
+  /* LADDER (Jesse 12-14: like Bar's, and props are fetched from OFF-SCREEN): get up, walk off empty-handed, come back
+     carrying the ladder, put it up against the beer list, climb, celebrate, climb down, carry it back off, walk home */
+  function canLadder(b){ return canRoam(b) && ready(b.name, "carry1") && ready(b.name, "climb1") && ready(b.name, "top1"); }
+  function ladderOuting(b){
+    var W = b.w.W, stand = seqIf(b.name, "stand"), carry = S("carry", [1, 2, 3, 4]), climb = S("climb", [1, 2, 3, 4]);
+    var still = "walk1", st = [];
+    if(stand) st.push({ f: stand, fps: 3, t: 1.4 });
+    st.push({ f: WALK, fps: 6.5, cut: true, walkTo: "off", t: 99, say: ["Back in a sec!", "Hang on..."] });
+    st.push({ f: carry, fps: 6, cut: true, walkTo: "spot", t: 99, say: ["Ladder coming through!", "Make way!", "Hold my beer..."] });
+    st.push({ f: still, t: 1.0, ladder: "raise" });
+    st.push({ f: climb, fps: 3.4, cut: true, t: 4.6, climb: 1 });
+    st.push({ f: S("top", [1, 1, 2, 2, 3, 4]), fps: 1.6, t: 3.8, climb: 1, say: ["Best seat in the house!", "I can see the brewery from here!", "Who ordered the view?"] });
+    st.push({ f: climb.slice().reverse(), fps: 3.4, cut: true, t: 3.6, climb: 0 });
+    st.push({ f: still, t: 1.0, ladder: "lower" });
+    st.push({ f: carry, fps: 6, cut: true, walkTo: "off", t: 99 });
+    st.push({ f: WALK, fps: 6.5, cut: true, walkTo: "home", t: 99 });
+    if(stand) st.push({ f: stand.slice().reverse(), fps: 3, t: 1.4 });
+    var spot = pick([0.3, 0.36, 0.64, 0.7]) * W;
+    b.outing(st, spot, function(me){ me.x = (me.rep.slot || 0.5) * me.w.W; me.dir = 1; me.fc = 1; me.offTo = null; me.show("base"); });
+  }
   function roaming(){ var c = crew(); for(var i = 0; i < c.length; i++) if(c[i].roaming) return true; return false; }
   var roamT = rnd(45, 90);
 
@@ -1128,6 +1148,8 @@
       if(!roaming()){
         var c = crew(), who = c.filter(canRoam);
         if(who.length){
+          var climbers = who.filter(canLadder);
+          if(climbers.length && Math.random() < 0.3){ ladderOuting(pick(climbers)); return; }
           var b = pick(who), mates = c.filter(function(m){ return m !== b && !m.g && !m.roaming && /floor$/.test(m.w.zone); });
           if(!mates.length) mates = c.filter(function(m){ return m !== b && !m.g; });
           if(mates.length) visit(b, pick(mates));
@@ -1216,6 +1238,7 @@
     },
     group: function(name){ group(name); },
     smoko: function(){ startSmoko(); },
+    ladder: function(name){ var b = anyone(name); if(b && canLadder(b)){ ladderOuting(b); return true; } return false; },
     visit: function(name, mate){ var b = anyone(name), m = anyone(mate); if(b && m && canRoam(b)) visit(b, m); return !!(b && m && canRoam(b)); },
     say: function(name, text){ var b = anyone(name); if(b) b.w.say(b, text, true); },
     lastGroup: function(){ return lastGroup; },
