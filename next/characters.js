@@ -463,6 +463,14 @@
     this.begin(pickd);
   };
 
+  /* a one-off scripted outing (Jesse 12-14): visit a mate, smoko in the corner, fetch a ladder... built from the
+     same steps as the Bar gags. Ends with onEnd (e.g. back in the slot, facing the painted way). */
+  Buddy.prototype.outing = function(steps, spot, onEnd){
+    var g = { steps: steps, dyn: true, onEnd: onEnd };
+    this.act = "gag:outing"; this.a = { gag: g, fps: 3 }; this.g = g; this.si = -1; this.sT = 0; this.actT = 0;
+    this.lastAct = this.act; this.rot = 0; this.climbFrom = 0; this.gagSpot = spot; this.roaming = true; this.pend = null;
+    this.nextStep();
+  };
   Buddy.prototype.gag = function(name){
     var g = GAGS[name]; if(!g) return;
     this.act = "gag:" + name; this.a = { gag: g, fps: 3 }; this.g = g; this.si = -1; this.sT = 0; this.actT = 0;
@@ -475,7 +483,8 @@
     var st = this.g.steps[this.si]; if(!st) return false;
     this.a.fps = st.fps || 2;
     if(st.fx) this.w.fx(st.fx, this);
-    if(st.say) this.w.say(this, pick(st.say));
+    if(st.say) this.w.say(this, pick(st.say), st.keep);
+    if(st.meet) st.meet(this);
     this.show(typeof st.f === "string" ? st.f : st.f[0]);
     if(this.si === 2 && this.g.react) this.w.react(this.g.react, this);
     return true;
@@ -552,7 +561,7 @@
      snapping to its mirror image */
   Buddy.prototype.facing = function(dt){
     var want = this.dir < 0 ? -1 : 1;
-    if(this.fc == null || this.rep.fixed) this.fc = want;
+    if(this.fc == null || (this.rep.fixed && !this.roaming)) this.fc = want;
     var s = dt * 10;
     this.fc = this.fc < want ? Math.min(want, this.fc + s) : Math.max(want, this.fc - s);
     var m = Math.abs(this.fc); m = m * m * (3 - 2 * m);
@@ -575,7 +584,7 @@
     if(typeof st.f !== "string" && st.fps && this.fT >= 1 / st.fps){ this.fT = 0; this.idx++; this.show(st.f[this.idx % st.f.length], false, st.cut); }
     var u = Math.min(1, this.sT / st.t), arrived = false;
     if(st.walkTo){
-      var W2 = this.w.W, tx = st.walkTo === "off" ? (this.x < W2 / 2 ? -this.wd * 0.8 : W2 + this.wd * 0.8) : this.gagSpot;
+      var W2 = this.w.W, tx = st.walkTo === "off" ? (this.x < W2 / 2 ? -this.wd * 0.8 : W2 + this.wd * 0.8) : st.walkTo === "home" ? (this.rep.slot || 0.5) * W2 : this.gagSpot;
       if(st.walkTo === "off" && this.offTo == null) this.offTo = tx;
       if(st.walkTo === "off") tx = this.offTo;
       var dd = tx - this.x;
@@ -601,7 +610,8 @@
       "rotate(" + (lean * flip).toFixed(2) + "deg) scale(" + (fs * (2 - sq)).toFixed(3) + "," + sq.toFixed(3) + ")";
     this.sh.style.transform = this.sh.style.webkitTransform = "translate3d(0," + this.y.toFixed(1) + "px,0) scale(" + Math.max(0.4, 1 - this.y / H * 1.6).toFixed(2) + ",1)";
     if((this.sT >= st.t || (st.walkTo && arrived)) && !this.nextStep()){
-      var gone = this.g.enters; this.g = null; this.act = null; this.offTo = null;
+      var gone = this.g.enters, done = this.g.onEnd; this.g = null; this.act = null; this.offTo = null;
+      if(done){ this.roaming = false; done(this); }
       if(gone) this.goAway();
     }
   };
@@ -972,10 +982,10 @@
       if(b.joinThen && b.act === null){ var j = b.joinThen; b.joinThen = null; if(!recent(b, j)){ b.begin(j); (b.hist || (b.hist = [])).push(j); var g = this.get("guitar"); if(g) b.dir = g.x > b.x ? 1 : -1; } }
       b.tick(dt);
     }
-    if(this.zone === "floor" || this.zone === "ledge") this.direct(dt);
+    if((this.zone === "floor" || this.zone === "ledge") && !smokoNow()) this.direct(dt);
     /* a gag every 40-70 seconds */
     this.gagT -= dt;
-    if(this.gagT <= 0 && (this.zone === "floor" || this.zone === "ledge")){ this.gagT = this.zone === "floor" ? rnd(40, 70) : rnd(70, 110); this.runGag(); }
+    if(this.gagT <= 0 && (this.zone === "floor" || this.zone === "ledge") && !smokoNow()){ this.gagT = this.zone === "floor" ? rnd(40, 70) : rnd(70, 110); this.runGag(); }
     /* every minute or so: a party moment, everyone does their liveliest bit at once */
     this.party -= dt;
     var hereNow = this.here();
@@ -1024,8 +1034,103 @@
     if(sayer && text) sayer.w.say(sayer, text, true);
     lastGroup = name;
   }
+  /* ---------- outings (Jesse 12-14): get up, walk over to a mate, chat / clink, walk back ---------- */
+  function seqIf(c, p){ return ready(c, p + "1") ? S(p, [1, 2, 3, 4]) : null; }
+  function canRoam(b){ return b.rep.fixed && /floor$/.test(b.w.zone) && walkReady(b.name) && !b.g && !b.away; }
+  var REACT = ["toast", "toast2", "cheers", "horn", "laugh", "thumbs", "wave2", "hoho", "sip", "clink", "jingle", "whoop", "pop", "crowd", "cry", "relax", "drink"];
+  function reactTo(mate){
+    var ok = REACT.filter(function(k){ return mate.rep[k] && usable(mate, k); });
+    if(ok.length && !mate.g){ var k = pick(ok); mate.pend = null; mate.begin(k); (mate.hist || (mate.hist = [])).push(k); }   /* drops what it's doing */
+  }
+  var HELLO = ["G'day mate!", "How's it going?", "Oi oi!", "Cheers, legend!", "Another round?", "Missed ya!"];
+  function visit(b, mate){
+    var W = b.w.W, side = mate.x > b.x ? -1 : 1;
+    var spot = Math.max(b.wd * 0.4, Math.min(W - b.wd * 0.4, mate.x + side * (mate.wd * 0.42 + b.wd * 0.3)));
+    var stand = seqIf(b.name, "stand"), chat = seqIf(b.name, "chat"), tog = seqIf(b.name, "together"), clink = seqIf(b.name, "clink");
+    var st = [];
+    if(stand) st.push({ f: stand, fps: 3, t: 1.4 });
+    st.push({ f: WALK, fps: 6.5, cut: true, walkTo: "spot", t: 99 });
+    var meet = function(){ reactTo(mate); };
+    if(chat) st.push({ f: chat, fps: 1.6, t: 2.6, say: HELLO, meet: meet });
+    if(tog) st.push({ f: tog, fps: 1.8, t: 2.4, say: ["Up top!", "Yeah!"], meet: chat ? null : meet });
+    if(clink) st.push({ f: clink, fps: 1.5, t: 2.8, say: ["Cheers!", "To us!", "Bottoms up!"], meet: (chat || tog) ? null : meet });
+    if(st.length === (stand ? 2 : 1)) st.push({ f: "base", t: 2.4, say: HELLO, meet: meet });
+    st.push({ f: WALK, fps: 6.5, cut: true, walkTo: "home", t: 99 });
+    if(stand) st.push({ f: stand.slice().reverse(), fps: 3, t: 1.4 });
+    b.outing(st, spot, function(me){ me.x = (me.rep.slot || 0.5) * me.w.W; me.dir = 1; me.fc = 1; me.show("base"); });
+  }
+  function roaming(){ var c = crew(); for(var i = 0; i < c.length; i++) if(c[i].roaming) return true; return false; }
+  var roamT = rnd(45, 90);
+
+  /* ---------- SMOKO (Jesse 12-14): 10:30 AM and 5:30 PM (the TV's clock) everyone goes to the corner, worn out,
+     has a cigarette and whinges about the job, then trudges back ---------- */
+  var SMOKE_LINES = ["I fucking hate this job.", "Is it knock-off yet? Fuck me.", "Can't wait to get the fuck home.",
+    "Who the fuck drinks this much on a weekday?", "Same shit, different day.", "One more shift and I'm fucking done.",
+    "My feet are fucking killing me.", "If one more prick asks for a taster...", "Fuck this place.", "Five more minutes. Fuck it."];
+  var WORLD_SMOKE = { c: ["By the gods, this fucking job.", "Fuck this castle."], h: ["Even Satan gets a fucking smoko.", "Hot as fuck in here."],
+                      x: ["Fuck the elves, I'm going home.", "Ho ho fucking ho."], f: ["Fuck fishing, mate.", "Not one fucking bite all day."] };
+  var SMOKO_SECS = 210, smokoT = 0, smokoSay = 0, smokoKey = "";
+  function smokoDue(){
+    var d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+    var slot = (m >= 630 && m < 634) ? "am" : (m >= 1050 && m < 1054) ? "pm" : "";
+    return slot ? d.toDateString() + slot : "";
+  }
+  function allBuddies(){ var o = [], i, j; for(i = 0; i < worlds.length; i++) for(j = 0; j < worlds[i].buddies.length; j++) o.push(worlds[i].buddies[j]); return o; }
+  function startSmoko(){
+    smokoT = SMOKO_SECS; smokoSay = 4;
+    var bs = allBuddies(), k = 0;
+    bs.forEach(function(b){
+      if(b.away || b.g) return;
+      var smoke = ready(b.name, "smoke1") ? S("smoke", [1, 2, 3, 4, 3, 2]) : ["base"];
+      var walker = /floor$/.test(b.w.zone) && walkReady(b.name) && !(b.name === "chef" && b.atGrill) && !(b.rep.fixed && !b.rep.slot);
+      if(walker){
+        var W = b.w.W, spot = Math.max(b.wd * 0.6, W * 0.07) + W * 0.08 * (k++);
+        var stand = b.rep.fixed ? seqIf(b.name, "stand") : null, st = [];
+        if(stand) st.push({ f: stand, fps: 3, t: 1.4 });
+        st.push({ f: WALK, fps: 5, cut: true, walkTo: "spot", t: 99 });
+        st.push({ f: smoke, fps: 0.9, t: SMOKO_SECS - 30 });
+        st.push({ f: WALK, fps: 4.5, cut: true, walkTo: b.rep.fixed ? "home" : "spot", t: 99 });
+        if(stand) st.push({ f: stand.slice().reverse(), fps: 3, t: 1.4 });
+        b.outing(st, spot, function(me){
+          if(me.rep.fixed){ me.x = (me.rep.slot || 0.5) * me.w.W; me.dir = 1; me.fc = 1; me.show("base"); }
+        });
+        if(!b.rep.fixed){ b.g.steps[b.g.steps.length - 1].walkTo = "off"; b.g.enters = true; }   /* the Bar crew wander off back to work */
+      } else if(smoke.length > 1){
+        b.rep._smoko = b.rep._smoko || { w: 0, fps: 0.9, seq: smoke, dur: [SMOKO_SECS - 20, SMOKO_SECS - 20] };
+        b.g = null; b.begin("_smoko");
+      }
+    });
+  }
+  function tickSmoko(dt){
+    var due = smokoDue();
+    if(due && due !== smokoKey){ smokoKey = due; startSmoko(); }
+    if(smokoT <= 0) return false;
+    smokoT -= dt; smokoSay -= dt;
+    if(smokoSay <= 0 && smokoT > 25){
+      smokoSay = rnd(5, 9);
+      var bs = allBuddies().filter(function(b){ return !b.away; });
+      if(bs.length){ var b = pick(bs), z = b.w.zone.charAt(0), extra = WORLD_SMOKE[z] || [];
+        b.w.say(b, pick(Math.random() < 0.3 && extra.length ? extra : SMOKE_LINES), true); }
+    }
+    return true;
+  }
+  function smokoNow(){ return smokoT > 0; }
+
   function scene(dt){
+    if(tickSmoko(dt)) return;                           /* nothing else happens during smoko */
     if(!crew().length) return;
+    roamT -= dt;
+    if(roamT <= 0){
+      roamT = rnd(60, 150);
+      if(!roaming()){
+        var c = crew(), who = c.filter(canRoam);
+        if(who.length){
+          var b = pick(who), mates = c.filter(function(m){ return m !== b && !m.g && !m.roaming && /floor$/.test(m.w.zone); });
+          if(!mates.length) mates = c.filter(function(m){ return m !== b && !m.g; });
+          if(mates.length) visit(b, pick(mates));
+        }
+      }
+    }
     if(newBeers.length){ newT -= dt; if(newT <= 0){ var nb = newBeers.shift(); group("toast", "New on tap: " + nb + "!"); newT = 25; } return; }
     groupT -= dt;
     if(groupT <= 0){
@@ -1107,6 +1212,8 @@
       if(newBeers.length && newT <= 0) newT = 4;
     },
     group: function(name){ group(name); },
+    smoko: function(){ startSmoko(); },
+    visit: function(name, mate){ var b = anyone(name), m = anyone(mate); if(b && m && canRoam(b)) visit(b, m); return !!(b && m && canRoam(b)); },
     say: function(name, text){ var b = anyone(name); if(b) b.w.say(b, text, true); },
     lastGroup: function(){ return lastGroup; },
     force: function(name, act){ for(var i = 0; i < worlds.length; i++){ var b = worlds[i].get(name); if(b){ if(GAGS[act]){ if(b.away) b.enter(act); else b.gag(act); } else { if(b.away) b.enter(); b.begin(act); } } } }
