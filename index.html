@@ -1074,9 +1074,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/worlds.js?v=20261214-230701"></script>
-<script src="buddies/chars/cast.js?v=20261214-230701"></script>
-<script src="characters.js?v=20261214-230701"></script>
+<script src="buddies/worlds.js?v=20261214-230919"></script>
+<script src="buddies/chars/cast.js?v=20261214-230919"></script>
+<script src="characters.js?v=20261214-230919"></script>
 <script>
 (function(){
   "use strict";
@@ -1554,8 +1554,6 @@
     /* screen rotation, for a panel mounted on its side */
     var rot = Number(data.rotate) || 0;
     if(rot !== 90 && rot !== 180 && rot !== 270) rot = 0;
-    /* preview links on a phone whose app won't turn sideways: draw the board sideways instead (Jesse 12-14) */
-    if(!rot && /[?&]allday=1\b/.test(location.search) && window.innerHeight > window.innerWidth * 1.1) rot = 90;
 
     var bg = data.bg || "charcoal";
     if(!/^(charcoal|chalk|oak|slate|copper|photo)$/.test(bg)) bg = "charcoal";
@@ -2064,7 +2062,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261214-230701";
+  var BUILD = "20261214-230919";
 
   (function(){
     function check(){
