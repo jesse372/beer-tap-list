@@ -1270,6 +1270,10 @@
     var h = b.h * (c.h || 0.55), x = c.at != null ? c.at : b.x + b.dir * b.wd * 0.42;
     c.el.style.height = h.toFixed(1) + "px"; c.el.style.marginLeft = (-h * 0.4).toFixed(1) + "px"; c.el.style.marginTop = (-h).toFixed(1) + "px";
     c.el.style.transform = c.el.style.webkitTransform = "translate3d(" + x.toFixed(1) + "px," + this.floor.toFixed(1) + "px,0)";
+    /* handles towards whoever is pushing it; the chalked name never mirrors */
+    var flip = c.at != null ? c.flip : b.dir < 0; if(c.at == null) c.flip = flip;
+    if(c.lastFlip !== flip){ c.lastFlip = flip; var im = c.el.firstChild; im.style.transform = im.style.webkitTransform = flip ? "scaleX(-1)" : "";
+      c.el.className = "bb2 bb2-kit" + (flip ? " flip" : ""); }
   };
   function dropCarry(b){ if(b.carry){ var e = b.carry.el; if(e.parentNode) e.parentNode.removeChild(e); b.carry = null; } }
   /* walk off, come back with the thing, park it at a spot, (do the bit), take it back off, walk home */
@@ -1297,7 +1301,7 @@
     var mid = rip ? [{ f: moodSeq(b, "sad"), fps: 1, t: 6, say: [fill(pick(LINES.rip), "b", beer)], keep: true,
                        meet: function(){ crew().forEach(function(m){ if(m !== b && !m.g && m.rep._sad && usable(m, "_sad")) m.pend = { act: "_sad", t: rnd(0.2, 1.5) }; }); } }]
                   : [{ f: ["walk1"], t: 1.2, meet: function(){ group("toast", "New on tap: " + beer + "!"); } }, { f: ["walk1"], t: 4 }];
-    fetchOuting(b, src, rip ? "RIP " + beer : beer, rnd(0.35, 0.6) * b.w.W, mid, null, 0.6);
+    fetchOuting(b, src, rip ? "RIP " + beer : beer, rnd(0.35, 0.6) * b.w.W, mid, null, 0.78);
     return true;
   }
   function bucketRun(){
