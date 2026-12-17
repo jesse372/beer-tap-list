@@ -2846,6 +2846,7 @@ body.ak a{color:inherit;text-decoration:none}
      says nothing. So after publishing, watch the live file until it actually changes.
 
      The API path needs none of this: it writes the row the board reads. */
+  var onTVs = false;                  /* the last publish went down the live line to at least one screen */
   function verifyPublished(){
     if(usingApi()) return;
     var want = lastWrittenVersion;
@@ -2861,7 +2862,7 @@ body.ak a{color:inherit;text-decoration:none}
         var got = null;
         try { got = (JSON.parse(x.responseText) || {}).updated; } catch(e){}
         if(got === want){
-          setStatus("Published — it's live, and the screens update within a minute.");
+          setStatus(onTVs ? "Published. It's on the TVs now." : "Published — it's live, and the screens update within a minute.");
           return;
         }
         again();
@@ -2876,7 +2877,7 @@ body.ak a{color:inherit;text-decoration:none}
                     "Publish again. Your changes are not lost.", "err");
           return;
         }
-        setStatus("Published — waiting for the website to catch up…");
+        if(!onTVs) setStatus("Published — waiting for the website to catch up…");
         setTimeout(poll, 8000);
       }
     })();
@@ -2972,7 +2973,8 @@ body.ak a{color:inherit;text-decoration:none}
           published = JSON.parse(JSON.stringify(data));
           clearDraft();
           adoptPublished();
-          setStatus("Published. The TV updates within a minute.", "ok");
+          onTVs = !!j.live;                /* how many screens it was sent straight to */
+          setStatus(onTVs ? "Published. It's on the TVs now." : "Published. The TV updates within a couple of minutes.", "ok");
           verifyPublished();
           setTimeout(offerAlerts, 1500);
           return;

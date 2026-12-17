@@ -1982,6 +1982,7 @@
 
     function apply(json){
       if(done) return; done = true;
+      if(heldBack(json)) return;           /* the website is still catching up with what was just sent live */
       var stamp = JSON.stringify(json);
       /* Keep the last good list so a boot before the wifi is up still shows beers. */
       try { localStorage.setItem(CACHE_KEY, stamp); } catch(e){}
@@ -2020,6 +2021,57 @@
       xhr.send();
     } catch(e){ fail(); }
   }
+
+  /* ---------- the live line ----------
+     A publish is sent straight to every TV over a WebSocket, so it shows in a second or
+     two instead of waiting for the website to rebuild. The minute-by-minute load() below
+     stays as the safety net. Until the website has caught up it still serves the OLD list,
+     so anything that isn't the list just sent is ignored, for ten minutes at most. */
+  var liveStampV = "", liveHold = 0, LIVE_HOLD_MS = 600000;
+  function heldBack(json){
+    if(!liveHold) return false;
+    if(Date.now() > liveHold || JSON.stringify(json) === liveStampV){ liveHold = 0; return false; }
+    return true;
+  }
+  (function(){
+    var local = /[?&]live=(ws:\/\/127\.0\.0\.1:\d+)/.exec(decodeURIComponent(location.search || ""));
+    /* only the real site connects by itself, so test copies never touch the live service */
+    if(PREVIEW || /[?&]demo=/.test(location.search || "") || !window.WebSocket) return;
+    if(!local && !/\.github\.io$/.test(location.hostname)) return;
+    var url = (local ? local[1] : WORKER_BASE.replace(/^http/, "ws")) + "/live";
+    var ws = null, wait = 2000, heard = 0;
+
+    function got(m){
+      var j; try { j = JSON.parse(m); } catch(e){ return; }
+      if(!j || !(j.age < LIVE_HOLD_MS)) return;       /* old news: the website has it by now */
+      if(!j.taps){ liveHold = 0; return; }
+      var stamp = JSON.stringify(j.taps);
+      liveStampV = stamp; liveHold = Date.now() + LIVE_HOLD_MS - j.age;
+      if(stamp === lastStamp) return;
+      try { localStorage.setItem(CACHE_KEY, stamp); } catch(e){}
+      lastStamp = stamp; data = christmas(forceStyle(j.taps)); render();
+      if(pollLevels) pollLevels();
+    }
+    function open(){
+      var me;
+      try { me = ws = new WebSocket(url); } catch(e){ again(); return; }
+      heard = Date.now();
+      me.onopen = function(){ wait = 2000; };
+      me.onmessage = function(e){ heard = Date.now(); if(e.data !== "pong") got(e.data); };
+      me.onclose = function(){ if(ws === me){ ws = null; again(); } };
+    }
+    function again(){
+      setTimeout(open, wait + Math.random() * 1000);
+      wait = Math.min(wait * 2, 60000);
+    }
+    open();
+    /* wifi can drop without the socket noticing: no answer for a while means start again */
+    setInterval(function(){
+      if(!ws) return;
+      if(Date.now() - heard > 75000){ var dead = ws; ws = null; try { dead.close(); } catch(e){} again(); return; }
+      if(ws.readyState === 1) try { ws.send("ping"); } catch(e){}
+    }, 25000);
+  })();
 
   load();
   setInterval(load, 60000);
@@ -2064,7 +2116,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261215-072923";
+  var BUILD = "20261217-153358";
 
   (function(){
     function check(){
