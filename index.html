@@ -1076,9 +1076,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/worlds.js?v=20261217-155001"></script>
-<script src="buddies/chars/cast.js?v=20261217-155001"></script>
-<script src="characters.js?v=20261217-155001"></script>
+<script src="buddies/worlds.js?v=20261217-160701"></script>
+<script src="buddies/chars/cast.js?v=20261217-160701"></script>
+<script src="characters.js?v=20261217-160701"></script>
 <script>
 (function(){
   "use strict";
@@ -2116,7 +2116,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261217-155001";
+  var BUILD = "20261217-160701";
 
   (function(){
     function check(){
@@ -2636,6 +2636,12 @@
           /* an extra smoko on command: about 3.5 minutes, only where there are characters to have it */
           var BB = window.BeerBuddies;
           if(BB && BB.running()) BB.smoko(); else report = "nosmoko";
+          done(1000);
+        } else if(j && (j.fx === "keg" || j.fx === "rip")){
+          /* play the new-beer delivery (or the send-off) with a beer that's on; the list itself doesn't change */
+          var BK = window.BeerBuddies, on = (data.taps || data.beers || []).filter(function(t){ return t.name && t.status !== "coming" && t.status !== "kicked"; });
+          var nm = typeof j.text === "string" && j.text.trim() ? j.text.trim().slice(0, 40) : on.length ? String(on[Math.floor(Math.random() * on.length)].name).trim() : "";
+          if(BK && BK.running() && nm) BK.delivery(nm, j.fx === "rip"); else report = "nokeg";
           done(1000);
         } else if(j && j.fx === "notify"){
           gagNotify(j);

@@ -1536,6 +1536,7 @@
       worlds = [];
       /* another style is next: its pictures must not queue behind what was left of this one */
       LOADQ = []; QP = {}; preloaded = {};
+      LIFE.kitAsked = false;                             /* and it needs its own keg */
     },
     running: function(){ return worlds.length > 0; },
     /* for testing: what everyone is doing right now */
@@ -1562,6 +1563,8 @@
     where: function(lat, lon){ LIFE.lat = lat; LIFE.lon = lon; LIFE.wxT = 0; },
     weather: function(w){ LIFE.wx = w; LIFE.moodT = 0; },
     keg: function(beer, rip){ return kegRun(beer, rip); },
+    /* play a delivery (or a send-off) on command, in turn, without touching the beer list */
+    delivery: function(beer, rip){ if(beer){ (rip ? LIFE.goneBeers : newBeers).unshift(beer); LIFE.kegT = 0; } },
     bucket: function(){ bucketRun(); },
     knock: function(){ LIFE.closed = true; knockOff(false); },
     reopen: function(){ LIFE.closed = false; walkers().forEach(function(b, k){ b._arr = Date.now() + k * 4000; }); LIFE.open = 0; LIFE.close = 0; },
