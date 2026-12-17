@@ -1076,9 +1076,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/worlds.js?v=20261217-153358"></script>
-<script src="buddies/chars/cast.js?v=20261217-153358"></script>
-<script src="characters.js?v=20261217-153358"></script>
+<script src="buddies/worlds.js?v=20261217-155001"></script>
+<script src="buddies/chars/cast.js?v=20261217-155001"></script>
+<script src="characters.js?v=20261217-155001"></script>
 <script>
 (function(){
   "use strict";
@@ -2116,7 +2116,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261217-153358";
+  var BUILD = "20261217-155001";
 
   (function(){
     function check(){
@@ -2632,6 +2632,11 @@
       try {
         if(j && j.fx === "jumble"){
           gagJumble(j.secs);
+        } else if(j && j.fx === "smoko"){
+          /* an extra smoko on command: about 3.5 minutes, only where there are characters to have it */
+          var BB = window.BeerBuddies;
+          if(BB && BB.running()) BB.smoko(); else report = "nosmoko";
+          done(1000);
         } else if(j && j.fx === "notify"){
           gagNotify(j);
         } else if(j && j.img){
