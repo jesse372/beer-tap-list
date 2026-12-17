@@ -97,6 +97,7 @@
     -webkit-transition:opacity 3s ease;transition:opacity 3s ease;
   }
   body.dimmed #dimveil{opacity:.58}
+  body.lightsout #dimveil{opacity:.82}      /* closing time, on command */
 
   html,body{height:100%}
   body{
@@ -1076,9 +1077,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/worlds.js?v=20261217-160701"></script>
-<script src="buddies/chars/cast.js?v=20261217-160701"></script>
-<script src="characters.js?v=20261217-160701"></script>
+<script src="buddies/worlds.js?v=20261217-162908"></script>
+<script src="buddies/chars/cast.js?v=20261217-162908"></script>
+<script src="characters.js?v=20261217-162908"></script>
 <script>
 (function(){
   "use strict";
@@ -1537,7 +1538,9 @@
   }
 
   /* ---------- night dimming ---------- */
+  var lightsOut = 0;                      /* closing time on command: lights stay down until this moment */
   function applyDim(){
+    if(Date.now() < lightsOut && isScene()){ document.body.className = bodyClass + " lightsout"; return; }
     if(!data || !data.dimAtNight){ document.body.className = bodyClass; return; }
     var from = Number(data.dimFrom); if(isNaN(from)) from = 22;
     var to   = Number(data.dimTo);   if(isNaN(to))   to   = 7;
@@ -2116,7 +2119,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261217-162255";
+  var BUILD = "20261217-163022";
 
   (function(){
     function check(){
@@ -2643,11 +2646,15 @@
           var nm = typeof j.text === "string" && j.text.trim() ? j.text.trim().slice(0, 40) : on.length ? String(on[Math.floor(Math.random() * on.length)].name).trim() : "";
           if(BK && BK.running() && nm) BK.delivery(nm, j.fx === "rip"); else report = "nokeg";
           done(1000);
-        } else if(j && /^(day|guest|lost|ladder)$/.test(j.fx || "")){
+        } else if(j && /^(day|night|guest|lost|ladder)$/.test(j.fx || "")){
           /* the rest of the characters' big moments, on command */
           var BD = window.BeerBuddies;
           if(!BD || !BD.running()) report = "nocrew";
           else if(j.fx === "day") BD.day();
+          else if(j.fx === "night"){                       /* home time: the crew leave, lights out, then straight back on for the morning */
+            BD.day(38);
+            setTimeout(function(){ lightsOut = Date.now() + 10000; applyDim(); setTimeout(applyDim, 10100); }, 28000);
+          }
           else if(j.fx === "guest") BD.guest();
           else if(j.fx === "lost") BD.lose();
           else (function up(n){ if(!BD.ladderAny() && n) setTimeout(function(){ up(n - 1); }, 3000); })(20);   /* when someone's free */
