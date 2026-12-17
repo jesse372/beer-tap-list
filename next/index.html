@@ -1076,9 +1076,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/worlds.js?v=20261217-155001"></script>
-<script src="buddies/chars/cast.js?v=20261217-155001"></script>
-<script src="characters.js?v=20261217-155001"></script>
+<script src="buddies/worlds.js?v=20261217-160701"></script>
+<script src="buddies/chars/cast.js?v=20261217-160701"></script>
+<script src="characters.js?v=20261217-160701"></script>
 <script>
 (function(){
   "use strict";
@@ -2116,7 +2116,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261217-160701";
+  var BUILD = "20261217-162255";
 
   (function(){
     function check(){
@@ -2642,6 +2642,15 @@
           var BK = window.BeerBuddies, on = (data.taps || data.beers || []).filter(function(t){ return t.name && t.status !== "coming" && t.status !== "kicked"; });
           var nm = typeof j.text === "string" && j.text.trim() ? j.text.trim().slice(0, 40) : on.length ? String(on[Math.floor(Math.random() * on.length)].name).trim() : "";
           if(BK && BK.running() && nm) BK.delivery(nm, j.fx === "rip"); else report = "nokeg";
+          done(1000);
+        } else if(j && /^(day|guest|lost|ladder)$/.test(j.fx || "")){
+          /* the rest of the characters' big moments, on command */
+          var BD = window.BeerBuddies;
+          if(!BD || !BD.running()) report = "nocrew";
+          else if(j.fx === "day") BD.day();
+          else if(j.fx === "guest") BD.guest();
+          else if(j.fx === "lost") BD.lose();
+          else (function up(n){ if(!BD.ladderAny() && n) setTimeout(function(){ up(n - 1); }, 3000); })(20);   /* when someone's free */
           done(1000);
         } else if(j && j.fx === "notify"){
           gagNotify(j);

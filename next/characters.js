@@ -1205,7 +1205,9 @@
     return KIT[k] || (style !== "dark" && KIT[name + "-dark"]) || null;
   }
   function nowH(){ var d = new Date(); return d.getHours() + d.getMinutes() / 60; }
-  function isClosed(){ var h = nowH(), o = LIFE.open, c = LIFE.close; if(o === c) return false;
+  function isClosed(){
+    if(LIFE.shutTill){ if(Date.now() < LIFE.shutTill) return true; LIFE.shutTill = 0; }      /* playing the day on command */
+    var h = nowH(), o = LIFE.open, c = LIFE.close; if(o === c) return false;
     var dow = new Date().getDay(); if((dow === 5 || dow === 6) && o < c) c = 24;      /* Friday + Saturday: open till midnight (Jesse 12-14) */
     return o < c ? (h < o || h >= c) : (h >= c && h < o); }
   function dayMood(){
@@ -1563,6 +1565,9 @@
     where: function(lat, lon){ LIFE.lat = lat; LIFE.lon = lon; LIFE.wxT = 0; },
     weather: function(w){ LIFE.wx = w; LIFE.moodT = 0; },
     keg: function(beer, rip){ return kegRun(beer, rip); },
+    /* the whole crew knocks off, then strolls back in as if it's opening time */
+    day: function(secs){ LIFE.shutTill = Date.now() + (secs || 35) * 1000; },
+    ladderAny: function(){ var ws = walkers().filter(canLadder); if(!ws.length || smokoNow() || roaming()) return false; ladderOuting(pick(ws)); return true; },
     /* play a delivery (or a send-off) on command, in turn, without touching the beer list */
     delivery: function(beer, rip){ if(beer){ (rip ? LIFE.goneBeers : newBeers).unshift(beer); LIFE.kegT = 0; } },
     bucket: function(){ bucketRun(); },
