@@ -644,7 +644,9 @@
 
   Buddy.prototype.tick = function(dt){
     this.t += dt;
-    if(this.pend){ this.pend.t -= dt; if(this.pend.t <= 0){ var pa = this.pend.act; this.pend = null; if(free(this)){ this.begin(pa); (this.hist || (this.hist = [])).push(pa); } } }
+    if(this.pend){ this.pend.t -= dt; if(this.pend.t <= 0){ var pa = this.pend.act; var late = this.pend.tries; this.pend = null;
+      if(late > 0 && !free(this)){ this.pend = { act: pa, t: 0.5, tries: late - 1 }; }                 /* mid-move at a funeral: join in when done */
+      else if(free(this)){ this.begin(pa); (this.hist || (this.hist = [])).push(pa); } } }
     this.stepFade(dt);
     if(this.pop){
       /* on the beam: rise up from behind it, or sink down behind it */
@@ -1340,8 +1342,9 @@
       return true;
     }
     var mid = rip ? [{ f: moodSeq(b, "sad"), fps: 1, t: 6, say: [fill(pick(LINES.rip), "b", beer)], keep: true,
-                       meet: function(){ crew().forEach(function(m){ if(m !== b && !m.g && m.rep._sad && usable(m, "_sad")) m.pend = { act: "_sad", t: rnd(0.2, 1.5) }; }); } }]
+                       meet: function(){ crew().forEach(function(m){ moods(m); if(m !== b && !m.g && m.rep._sad && ready(m.name, "sad1") && ready(m.name, "sad4")) m.pend = { act: "_sad", t: rnd(0.2, 1.5), tries: 16 }; }); } }]
                   : [{ f: ["walk1"], t: 1.2, meet: function(){ group("toast", "New on tap: " + beer + "!"); } }, { f: ["walk1"], t: 4 }];
+    if(rip) crew().forEach(function(m){ for(var q = 4; q >= 1; q--) want(m.name, "sad" + q, true); });      /* loaded by the time the keg is in */
     fetchOuting(b, src, null, rnd(0.35, 0.6) * b.w.W, mid, null, roll ? 0.42 : 0.78, { roll: roll, push: push, walk: push ? S("push", [1, 2, 3, 4]) : null });
     return true;
   }
