@@ -502,6 +502,19 @@
   Buddy.prototype.begin = function(name, opts){
     var a = this.rep[name]; if(!a) return;
     if(this.g) return;                     /* never cut a gag short */
+    /* hungover / hot / sad are painted standing and without the prop: get up first, leave the boat or jetty where it is, sit back
+       down after (Jesse's board 12-21: the jetty vanished under the wader). The Hell roaster's hot pose is painted in his seat. */
+    if(this.rep.fixed && this.rep.slot != null && /^_(hung|hot|sad)$/.test(name) && !(this.name === "hroast" && name === "_hot")){
+      var up = seqIf(this.name, "stand");
+      if(this.prop || up){
+        var ms = [];
+        if(up) ms.push({ f: up, fps: 3, t: 1.4 });
+        ms.push({ f: a.seq, fps: a.fps, t: rnd(a.dur[0], a.dur[1]) });
+        if(up) ms.push({ f: up.slice().reverse(), fps: 3, t: 1.4 });
+        this.outing(ms, this.x, function(me){ me.x = me.rep.slot * me.w.W; me.dir = 1; me.fc = 1; me.show("base"); });
+        return;
+      }
+    }
     if(name === "leave"){
       /* step away from the barbecue: it stays exactly where it is */
       this.atGrill = false; this.awayFor = 0; this.w.grillShown(true);
@@ -1391,7 +1404,7 @@
     if(L.found || smokoNow() || roaming()) return;
     LIFE.lostT -= dt; if(LIFE.lostT > 0) return;
     LIFE.lostT = rnd(1200, 2400);
-    var who = anyone(L.who); if(!who || !canRoam(who)) return;
+    var who = anyone(L.who); if(!who || !canRoam(who)){ LIFE.lostT = 5; return; }      /* busy: ask again as soon as they're free */
     var stand = seqIf(who.name, "stand"), st = [];
     if(stand) st.push({ f: stand, fps: 3, t: 1.4 });
     st.push({ f: WALK, fps: 5, cut: true, walkTo: "spot", t: 99 });
