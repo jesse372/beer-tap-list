@@ -1082,9 +1082,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/worlds.js?v=20261225-162653"></script>
-<script src="buddies/chars/cast.js?v=20261225-162653"></script>
-<script src="characters.js?v=20261225-162653"></script>
+<script src="buddies/worlds.js?v=20261225-165518"></script>
+<script src="buddies/chars/cast.js?v=20261225-165518"></script>
+<script src="characters.js?v=20261225-165518"></script>
 <script>
 (function(){
   "use strict";
@@ -1962,12 +1962,15 @@
      (Jesse 12-13: so the new look can be checked on a TV and stay a surprise) */
   var FORCE_STYLE = (function(){ var m = /[?&]style=(dark|bar|classic|[a-z]{3,12})\b/i.exec(location.search || ""); return m ? m[1].toLowerCase() : ""; })();
   /* Christmas Day (Jesse 12-13): the Christmas style switches itself on for 25 December (TV's own clock),
-     whatever style is chosen, and only once its art is actually there; "xmasAuto": false turns it off */
+     whatever style is chosen, and only once its art is actually there; "xmasAuto": false turns it off.
+     A style picked in the app ON Christmas Day beats it (Jesse 12-25: "I can't even change it"): the app stamps the
+     pick with the day, "tvStylePicked": "2026-12-25". */
   function isXmasDay(){ var n = new Date(); return n.getMonth() === 11 && n.getDate() === 25; }
   function xmasReady(){ return !!(window.BEER_CAST && window.BEER_CAST.xsanta); }
   var xmasOn = false;
+  function xmasWanted(d){ return !FORCE_STYLE && isXmasDay() && xmasReady() && (!d || (d.xmasAuto !== false && d.tvStylePicked !== new Date().getFullYear() + "-12-25")); }
   function christmas(d){
-    xmasOn = !!(d && !FORCE_STYLE && d.xmasAuto !== false && isXmasDay() && xmasReady());
+    xmasOn = !!d && xmasWanted(d);
     if(xmasOn) d.tvStyle = "xmas";
     return d;
   }
@@ -2090,7 +2093,7 @@
   load();
   setInterval(load, 60000);
   /* at midnight going into (and out of) Christmas Day, redraw even though the beer list hasn't changed */
-  setInterval(function(){ if((!FORCE_STYLE && isXmasDay() && xmasReady() && (!data || data.xmasAuto !== false)) !== xmasOn){ lastStamp = ""; load(); } }, 60000);
+  setInterval(function(){ if(xmasWanted(data) !== xmasOn){ lastStamp = ""; load(); } }, 60000);
 
   /* Prices change on the clock, but render() only runs when the data changes — so
      watch for the window opening or closing and redraw on the transition. */
@@ -2130,7 +2133,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261225-162653";
+  var BUILD = "20261225-165518";
 
   (function(){
     function check(){
