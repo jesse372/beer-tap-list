@@ -1588,7 +1588,9 @@
       if(newBeers.length && newT <= 0) newT = 4;
     },
     group: function(name){ group(name); },
-    act: function(name, act){ var b = anyone(name); if(b && ACTS[name] && ACTS[name][act]){ b.begin(act); return true; } return false; },
+    act: function(name, act){ var b = anyone(name); if(!b || !ACTS[name] || !ACTS[name][act] || b.away || b.g) return false;
+      var q = ACTS[name][act].seq, ok = true; for(var i = 0; i < q.length; i++) if(!ready(name, q[i])){ ok = false; want(name, q[i], true); }
+      if(ok) b.begin(act); return ok; },
     smoko: function(){ smokoKey = "test" + Date.now(); startSmoko(); },
     /* the working day + the rest of LIFE: hours from the board's dim settings; test hooks */
     hours: function(open, close){ if(LIFE.allday) return; if(open != null && !isNaN(open)) LIFE.open = +open; if(close != null && !isNaN(close)) LIFE.close = +close; },

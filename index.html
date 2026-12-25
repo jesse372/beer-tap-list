@@ -1079,9 +1079,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/worlds.js?v=20261225-150518"></script>
-<script src="buddies/chars/cast.js?v=20261225-150518"></script>
-<script src="characters.js?v=20261225-150518"></script>
+<script src="buddies/worlds.js?v=20261225-151217"></script>
+<script src="buddies/chars/cast.js?v=20261225-151217"></script>
+<script src="characters.js?v=20261225-151217"></script>
 <script>
 (function(){
   "use strict";
@@ -2121,7 +2121,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261225-150518";
+  var BUILD = "20261225-151217";
 
   (function(){
     function check(){
@@ -2660,6 +2660,12 @@
           else if(j.fx === "guest") BD.guest();
           else if(j.fx === "lost") BD.lose();
           else (function up(n){ if(!BD.ladderAny() && n) setTimeout(function(){ up(n - 1); }, 3000); })(20);   /* when someone's free */
+          done(1000);
+        } else if(j && j.fx === "pee"){
+          /* the Christmas snowman has a piss, as soon as he's free and his pictures are in */
+          var BP = window.BeerBuddies;
+          if(!BP || !BP.running() || !document.body.className.match(/xmas/)) report = "nosnowman";
+          else (function go(n){ if(!BP.act("xsnowman", "pee") && n) setTimeout(function(){ go(n - 1); }, 1500); })(40);
           done(1000);
         } else if(j && j.fx === "notify"){
           gagNotify(j);
