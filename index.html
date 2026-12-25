@@ -1081,9 +1081,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/worlds.js?v=20261225-152418"></script>
-<script src="buddies/chars/cast.js?v=20261225-152418"></script>
-<script src="characters.js?v=20261225-152418"></script>
+<script src="buddies/worlds.js?v=20261225-155537"></script>
+<script src="buddies/chars/cast.js?v=20261225-155537"></script>
+<script src="characters.js?v=20261225-155537"></script>
 <script>
 (function(){
   "use strict";
@@ -2123,7 +2123,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261225-152418";
+  var BUILD = "20261225-155537";
 
   (function(){
     function check(){
@@ -2667,7 +2667,7 @@
           /* the Christmas snowman has a piss, as soon as he's free and his pictures are in */
           var BP = window.BeerBuddies;
           if(!BP || !BP.running() || !document.body.className.match(/xmas/)) report = "nosnowman";
-          else (function go(n){ if(!BP.act("xsnowman", "pee") && n) setTimeout(function(){ go(n - 1); }, 1500); })(40);
+          else (function go(n){ if(!BP.act("xsnowman", "pee", j.text) && n) setTimeout(function(){ go(n - 1); }, 1500); })(40);
           done(1000);
         } else if(j && j.fx === "notify"){
           gagNotify(j);
@@ -2681,11 +2681,18 @@
       } catch(e){ running = false; report = "err:" + String(e && e.message || e).slice(0, 120); }
     }
 
+    /* any freeze over a quarter of a second since the last poll, and what the board was doing: a way to see a black flash
+       from here (Jesse 12-25). up = seconds since this page loaded, so a reload shows too. */
+    var gaps = [], lastF = 0, t0 = Date.now();
+    (function tickF(n){ if(lastF && n - lastF > 250 && !document.hidden && gaps.length < 6){ var who = ""; try { who = (window.BeerBuddies.peek() || []).filter(function(q){ return /^pee/.test(q[1]); }).length ? "p" : ""; } catch(e){}
+      gaps.push(Math.round(n - lastF) + who + "@" + new Date().toTimeString().slice(3, 8)); } lastF = n; window.requestAnimationFrame(tickF); })(0);
+    function stalls(){ var o = "&up=" + Math.round((Date.now() - t0) / 1000) + (gaps.length ? "&gap=" + encodeURIComponent(gaps.join(",")) : ""); gaps = []; return o; }
+
     function poll(){
       var x = new XMLHttpRequest();
       x.open("GET", SIGNAL_URL + "?t=" + Date.now() +
              "&build=" + encodeURIComponent(BUILD) + "&gags=" + GAGS.length +
-             (report ? "&r=" + encodeURIComponent(report) : ""), true);
+             (report ? "&r=" + encodeURIComponent(report) : "") + stalls(), true);
       x.timeout = 8000;
       x.onload = function(){
         if(x.status < 200 || x.status >= 300) return;
