@@ -165,7 +165,7 @@
   };
   /* ---- the DARK style: five characters in fixed spots, lots of different actions each.
      sheet(prefix, frame order) -> ["swig1", "swig2", ...]; every act is a 4-frame painted sheet. */
-  function S(p, order){ var out = [], i; for(i = 0; i < order.length; i++) out.push(order[i] === 0 ? "base" : p + order[i]); return out; }
+  function S(p, order){ var out = [], i; for(i = 0; i < order.length; i++) out.push(order[i] === 0 ? "base" : typeof order[i] === "string" ? order[i] : p + order[i]); return out; }
   /* a painted frame followed by its in-between: strum1, strumb1, strum2, strumb2 ... */
   function IB(p, order){ var out = [], i; for(i = 0; i < order.length; i++){ out.push(p + order[i]); out.push(p + "b" + order[i]); } return out; }
   var IDLE = { w: 1.5, dur: [2, 4], fps: 1, seq: ["base"], bob: 0.006, sway: 1 };
@@ -261,7 +261,7 @@
       var wd = WORLDS[wid];
       (wd.cast || []).forEach(function(c){
         var a = { zone: wd.z + c.where, fixed: true, slot: c.slot, scale: c.scale || 0.92, idle: IDLE };
-        (c.moves || []).forEach(function(m){ a[m.id] = A4(m.id, m.w || 2, m.fps || 1.5, m.say, m.fx ? { fx: m.fx } : null, m.seq); });
+        (c.moves || []).forEach(function(m){ a[m.id] = A4(m.id, m.w || 2, m.fps || 1.5, m.say, m.fx ? { fx: m.fx, gap: m.gap } : null, m.seq); });
         ACTS[c.id] = a; WORLD_OF[c.id] = wid;
       });
     }
@@ -308,6 +308,7 @@
   /* an act can only be picked when its painted frames exist */
   function usable(b, k){
     var a = b.rep[k]; if(!a || !a.w) return false;
+    if(a.gap && b.t - (b.gapAt != null ? b.gapAt : -a.gap / 2) < a.gap) return false;      /* a special: at most once every gap seconds */
     if(b.name === "chef"){
       if(b.rep.anchored){ if(!a.grill || a.special) return false; }
       else if(b.atGrill ? !a.grill : !a.away) return false;
@@ -468,6 +469,7 @@
     r = Math.random() * total;
     for(i = 0; i < names.length; i++){ r -= rep[names[i]]._w; if(r <= 0) break; }
     var pickd = names[Math.min(i, names.length - 1)];
+    for(k in rep) if(rep.hasOwnProperty(k) && rep[k].gap && usable(this, k)) pickd = k;      /* a special that has come round again goes next */
     hist.push(pickd); while(hist.length > keep) hist.shift(); seen[pickd] = this.t;
     this.begin(pickd);
   };
@@ -523,7 +525,7 @@
     }
     this.returning = false;
     if(name === "back"){ this.begin("walk", { to: this.w.grillX }); this.returning = true; return; }
-    this.act = name; this.a = a; this.actT = 0; this.lastAct = name; this.idx = 0; this.fT = 0;
+    this.act = name; this.a = a; this.actT = 0; if(a.gap) this.gapAt = this.t; this.lastAct = name; this.idx = 0; this.fT = 0;
     this.fxT = 0.3; this.said = false;
     this.dur = a.dur ? rnd(a.dur[0], a.dur[1]) : 99;
     this.stepLen = 0; if(!a.travel) this.spd = 0;
@@ -698,7 +700,7 @@
     var sq = (this.rep.fixed ? 1 + 0.012 * Math.sin(this.t * 2.3 + ph) : 1 + 0.016 * Math.sin(beat * 2)) * this.settle();
     this.y = bob + hop;
     /* effects and lines */
-    if(a.fx){ this.fxT -= dt; if(this.fxT <= 0){ this.fxT = a.fx === "smoke" ? 0.2 : a.fx === "dust" ? 0.14 : a.fx === "zzz" ? 1.1 : a.fx === "foam" ? 0.08 : a.fx === "pee" ? 0.03 : 0.55; this.w.fx(a.fx, this); } }
+    if(a.fx){ this.fxT -= dt; if(this.fxT <= 0){ this.fxT = a.fx === "smoke" ? 0.2 : a.fx === "dust" ? 0.14 : a.fx === "zzz" ? 1.1 : a.fx === "foam" ? 0.08 : a.fx === "pee" ? 0.1 : 0.55; this.w.fx(a.fx, this); } }
     if(this.sayLater >= 0 && this.actT >= this.sayLater && !this.said){ this.said = true; this.w.say(this, pick(a.say), a.fx === "pee"); }
     var flip = this.dir < 0 ? -1 : 1;
     this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + (this.w.floor - this.y).toFixed(1) + "px,0)";
@@ -958,7 +960,71 @@
     this.stage.appendChild(d);
     this.parts.push({ el: d, t: 0, life: 2.6, follow: b, kind: "say" });
   };
-  var PEE = { x: 0.313, y: 0.156 };      /* carrot tip, in character heights from his middle / the floor */
+  var PEE = { x: 0.312, y: 0.162 };      /* carrot tip, in character heights from his middle / the floor */
+  /* The snowman's stream (Jesse 12-25: "a clean stream and drops"): drawn on one small canvas. Every bit of liquid follows
+     its own arc from the carrot tip, at the pressure it left with, so the arc grows, wavers and dribbles out like the real
+     thing; past halfway down it breaks into drops, with a little splash and a pool of melted yellow snow. */
+  function hash(n){ var v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); }
+  function peeStart(w, b){
+    var a = b.a, i, on = -1, off = 0, H = b.h, c = document.createElement("canvas"), p;
+    for(i = 0; i < a.seq.length; i++){ if(/^(pee[23]|peelid\d)$/.test(a.seq[i])){ if(on < 0) on = i; if(!off || !/peesh/.test(a.seq.slice(0, i).join())) off = i; } }
+    c.width = Math.round(H * 1.25); c.height = Math.round(H * 0.62); c.className = "bb2-fx";
+    p = { el: c, kind: "stream", b: b, x: b.x, t: 0, H: H, on: on / a.fps + 0.25 - b.actT, off: off / a.fps - b.actT };
+    p.life = p.off + 9; return p;
+  }
+  /* how hard it's flowing, 0..1: quick start, a slight waver, then fading with two last spurts */
+  function peeFlow(p, t){
+    var s = t - p.on, e = p.off - t; if(s <= 0 || e <= 0) return 0;
+    var f = Math.min(1, s / 0.45); f = f * (2 - f);
+    if(e < 1.3) f *= e > 0.75 ? 0.35 + 0.65 * (e - 0.75) / 0.55 : e > 0.55 ? 0 : e > 0.32 ? 0.5 : e > 0.2 ? 0 : 0.3;
+    return f * (1 + 0.035 * Math.sin(t * 5.1) + 0.02 * Math.sin(t * 11.3));
+  }
+  function peeDraw(p){
+    var H = p.H, g = p.el.getContext("2d"), t = p.t, fl = H * 0.5, x0 = H * 0.06, y0 = fl - H * PEE.y, G = 3.2, i, a, f, q, r, k, tau;
+    g.clearRect(0, 0, p.el.width, p.el.height);
+    function at(f, a){ return [x0 + H * 0.66 * f * a, y0 + H * (-0.8 * f * a + G * a * a / 2)]; }
+    function land(f){ return (0.8 * f + Math.sqrt(0.64 * f * f + 2 * G * PEE.y)) / G; }
+    function drop(x, y, r, vx, vy){        /* a drop stretched along the way it's falling, with a glint */
+      var m = Math.min(1.7, 1 + Math.sqrt(vx * vx + vy * vy) * 0.35);
+      g.save(); g.translate(x, y); g.rotate(Math.atan2(vy, vx)); g.scale(m, 1 / Math.sqrt(m));
+      g.beginPath(); g.arc(0, 0, r, 0, 6.3); g.fillStyle = "rgba(236,172,16,.95)"; g.fill();
+      g.beginPath(); g.arc(r * 0.05, -r * 0.12, r * 0.72, 0, 6.3); g.fillStyle = "rgba(255,218,70,.95)"; g.fill();
+      g.beginPath(); g.arc(r * 0.2, -r * 0.35, r * 0.26, 0, 6.3); g.fillStyle = "rgba(255,252,225,.95)"; g.fill(); g.restore();
+    }
+    var L1 = land(1), end = at(1, L1), wet = Math.max(0, Math.min(1, (t - p.on - L1) / (p.off - p.on))), fade = Math.min(1, (p.life - t) / 3);
+    if(wet > 0){                           /* the pool */
+      var rw = H * (0.05 + 0.17 * Math.sqrt(wet)), rh = rw * 0.17, px = end[0] - H * 0.01, py = fl + H * 0.012;
+      g.save(); g.globalAlpha = Math.min(1, wet * 12) * fade; g.translate(px, py); g.scale(1, rh / rw);
+      q = g.createRadialGradient(0, 0, 0, 0, 0, rw);
+      q.addColorStop(0, "rgba(246,190,28,.92)"); q.addColorStop(0.6, "rgba(252,208,58,.85)"); q.addColorStop(0.85, "rgba(255,230,130,.6)"); q.addColorStop(1, "rgba(255,244,200,0)");
+      g.fillStyle = q; g.beginPath(); g.arc(0, 0, rw, 0, 6.3); g.fill();
+      g.beginPath(); g.ellipse && g.ellipse(-rw * 0.25, -rw * 0.3, rw * 0.38, rw * 0.13, 0, 0, 6.3); g.fillStyle = "rgba(255,253,230,.55)"; g.fill();
+      if(peeFlow(p, t - L1) > 0.1) for(k = 0; k < 2; k++){ var rp = (t * 1.6 + k / 2) % 1; g.beginPath(); g.arc(0, 0, rw * (0.15 + 0.6 * rp), 0, 6.3); g.lineWidth = H * 0.012; g.strokeStyle = "rgba(255,250,215," + (0.5 * (1 - rp)).toFixed(2) + ")"; g.stroke(); }
+      g.restore();
+    }
+    if(t < p.on || t > p.off + 2) return;
+    /* the unbroken part: a tapering ribbon, smooth edges, a light line along the top */
+    var pts = [], N = 26, brk = 0.62;
+    for(i = 0; i <= N; i++){ a = i / N * L1 * brk; f = peeFlow(p, t - a); if(f < 0.12){ pts.push(null); continue; }
+      q = at(f, a); r = H * 0.0185 * (0.75 + 0.25 * f) * (1 - 0.38 * i / N) * (1 + 0.1 * Math.sin(i * 0.9 - t * 22)); pts.push([q[0], q[1], r]); }
+    function ribbon(w, dy, col){
+      g.strokeStyle = col; g.lineCap = "round";
+      for(var i = 1; i < pts.length; i++){ var A = pts[i - 1], B = pts[i]; if(!A || !B) continue;
+        g.lineWidth = Math.max(0.6, (A[2] + B[2]) * w); g.beginPath(); g.moveTo(A[0], A[1] + A[2] * dy); g.lineTo(B[0], B[1] + B[2] * dy); g.stroke(); }
+    }
+    ribbon(1, 0, "rgb(232,166,14)"); ribbon(0.68, -0.14, "rgb(255,214,62)"); ribbon(0.2, -0.45, "rgb(255,249,214)");
+    /* then it beads into drops; each one keeps its own size and falls the whole way */
+    var rate = 30, k0 = Math.ceil((t - L1 * 1.1) * rate), k1 = Math.floor((t - L1 * brk * 0.9) * rate);
+    for(k = k0; k <= k1; k++){ tau = k / rate; f = peeFlow(p, tau); if(f < 0.12) continue; a = t - tau; if(a > land(f)) continue;
+      q = at(f, a); r = H * (0.0105 + 0.007 * hash(k)); drop(q[0] + (hash(k + 9) - 0.5) * H * 0.012, q[1], r, 0.66 * f, -0.8 * f + G * a); }
+    /* splash */
+    for(k = Math.ceil((t - 0.4) * 22); k <= t * 22; k++){ tau = k / 22; f = peeFlow(p, tau - L1); if(f < 0.12) continue; a = t - tau;
+      var lx = at(f, land(f))[0], sx = (hash(k * 3) - 0.42) * 0.5, sy = 0.3 + 0.35 * hash(k * 5), yy = -sy * a + G * a * a / 2; if(yy > 0) continue;
+      drop(lx + H * sx * a, fl + H * yy, H * (0.0055 + 0.0045 * hash(k * 7)), sx, -sy + G * a); }
+    /* the last few drips off the end as he shakes it */
+    for(k = 0; k < 4; k++){ a = t - (p.off + 0.12 + k * 0.23); if(a < 0) continue; var dx = (k % 2 ? 0.16 : 0.3) * a, dy = -0.25 * a + G * a * a / 2; if(dy > PEE.y) continue;
+      drop(x0 + H * dx, y0 + H * dy, H * 0.013, k % 2 ? 0.16 : 0.3, -0.25 + G * a); }
+  }
   World.prototype.fx = function(kind, b){
     var d = document.createElement("div"), H = b.h, p = { el: d, t: 0, kind: kind };
     if(kind === "notes"){ d.className = "bb2-fx note"; d.textContent = pick(["♪", "♫", "♬"]);
@@ -990,14 +1056,8 @@
       return;
     }
     else if(kind === "pee"){
-      /* the snowman's carrot (Jesse, Christmas 2026): a stream from the tip, dribbling out for the last bit, and yellow snow */
-      if(!/^(tw_)?pee[23]/.test(b.frame || "") || /pee4/.test(b.frame)) return;
-      var left = 1 - b.actT / b.dur, pw = left > 0.38 ? 1 : left > 0.2 ? (Math.sin(b.t * 14) > 0.2 ? 0.45 : 0) : 0; if(!pw) return;
-      d.className = "bb2-fx pee"; p.x = b.x + b.dir * H * PEE.x; p.y = this.floor - b.y - H * PEE.y;
-      p.vx = b.dir * H * 0.7 * pw; p.vy = -H * 0.85 * pw; p.g = H * 3.2; p.still = true;
-      p.life = (0.85 * pw + Math.sqrt(0.7225 * pw * pw + 6.4 * PEE.y)) / 3.2;          /* gone as it lands */
-      if(!b.puddle || b.puddle.t >= b.puddle.life){ var pd = document.createElement("div"); pd.className = "bb2-fx puddle"; this.stage.appendChild(pd);
-        b.puddle = { el: pd, t: -p.life, life: 11, x: p.x + p.vx * p.life, y: this.floor - H * 0.01, vx: 0, vy: 0, grow: 3.4, still: true }; this.parts.push(b.puddle); }
+      if(b.a === b.peeAct && b.peeing && b.peeing.t < b.peeing.life && b.actT >= b.peeLast){ b.peeLast = b.actT; return; }      /* one per performance */
+      b.peeAct = b.a; b.peeLast = b.actT; b.peeing = peeStart(this, b); this.stage.appendChild(b.peeing.el); this.parts.push(b.peeing); return;
     }
     else if(kind === "foam"){ if(b.frame !== "cheers") return; d.className = "bb2-fx foam";
       p.x = b.x + b.dir * b.wd * 0.25; p.y = this.floor - b.y - H * 0.95; p.vx = rnd(-60, 60); p.vy = -rnd(60, 140); p.g = 320; p.life = 1.1; }
@@ -1018,6 +1078,13 @@
         p.el.style.opacity = Math.min(1, a * 5).toFixed(2);
         continue;
       }
+      if(p.kind === "stream"){
+        var pb = p.b, k2 = PEE;
+        if(pb.act !== "pee" && p.t < p.off){ p.off = p.t; p.life = Math.min(p.life, p.t + 6); }          /* called away mid-flow */
+        peeDraw(p); p.el.style.opacity = 1;
+        p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + (p.x + p.H * (k2.x - 0.06)).toFixed(1) + "px," + (this.floor - p.H * 0.5).toFixed(1) + "px,0)";
+        continue;
+      }
       if(p.kind === "orbit"){
         var ob = p.orbit, ang = p.t * 4.2 + p.ph;
         /* round the head: up top when standing, off to the side when lying down */
@@ -1029,8 +1096,8 @@
       if(p.g) p.vy += p.g * dt;
       p.x += p.vx * dt; p.y += p.vy * dt;
       var sc = p.grow ? 1 + (p.grow - 1) * (p.t / p.life) : 1;
-      p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + (p.x + (p.still ? 0 : Math.sin(p.t * 3) * 6)).toFixed(1) + "px," + p.y.toFixed(1) + "px,0) scale(" + sc.toFixed(2) + ")";
-      p.el.style.opacity = Math.min(1, a * (p.still ? 8 : 2)).toFixed(2);
+      p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + (p.x + Math.sin(p.t * 3) * 6).toFixed(1) + "px," + p.y.toFixed(1) + "px,0) scale(" + sc.toFixed(2) + ")";
+      p.el.style.opacity = Math.min(1, a * 2).toFixed(2);
     }
   };
   World.prototype.tick = function(dt){
