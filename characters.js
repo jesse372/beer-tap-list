@@ -254,14 +254,14 @@
     horn:    { w: 3, dur: [3.8, 3.8], fps: 1.4, once: true, seq: S("horn", [1, 2, 3, 4, 0]), fx: "foam", say: ["SLÁINTE!", "To the clan!"] } };
   /* ---- factory worlds (beer-buddies-art/world.py -> buddies/worlds.js): fishing, Hell, Christmas, ... ----
      Each world brings its own five fixed-spot characters; nothing here changes per world. */
-  function A4(p, w, fps, say, extra){ var a = { w: w, fps: fps, once: true, seq: S(p, [1, 2, 3, 4, 0]) }; a.dur = [5 / fps, 5 / fps]; if(say && say.length) a.say = say; for(var k in extra || {}) a[k] = extra[k]; return a; }
+  function A4(p, w, fps, say, extra, order){ order = order || [1, 2, 3, 4, 0]; var a = { w: w, fps: fps, once: true, seq: S(p, order) }; a.dur = [order.length / fps, order.length / fps]; if(say && say.length) a.say = say; for(var k in extra || {}) a[k] = extra[k]; return a; }
   var WORLDS = window.BEER_WORLDS || {}, WORLD_OF = {};
   (function(){
     for(var wid in WORLDS) if(WORLDS.hasOwnProperty(wid)){
       var wd = WORLDS[wid];
       (wd.cast || []).forEach(function(c){
         var a = { zone: wd.z + c.where, fixed: true, slot: c.slot, scale: c.scale || 0.92, idle: IDLE };
-        (c.moves || []).forEach(function(m){ a[m.id] = A4(m.id, m.w || 2, m.fps || 1.5, m.say, m.fx ? { fx: m.fx } : null); });
+        (c.moves || []).forEach(function(m){ a[m.id] = A4(m.id, m.w || 2, m.fps || 1.5, m.say, m.fx ? { fx: m.fx } : null, m.seq); });
         ACTS[c.id] = a; WORLD_OF[c.id] = wid;
       });
     }
@@ -553,7 +553,7 @@
       this.dir = this.to >= this.x ? 1 : -1;
     }
     if(a.turn && Math.random() < (a.turn === true ? 1 : a.turn) && !(this.name === "chef" && this.atGrill) && !this.rep.fixed) this.dir = -this.dir;
-    this.sayLater = a.say && Math.random() < 0.55 ? rnd(0.4, 1.6) : -1;
+    this.sayLater = a.say && (a.fx === "pee" || Math.random() < 0.55) ? rnd(0.4, 1.6) : -1;
   };
 
   /* coming on and going off: walk in from an edge, walk out past the nearest edge */
@@ -698,8 +698,8 @@
     var sq = (this.rep.fixed ? 1 + 0.012 * Math.sin(this.t * 2.3 + ph) : 1 + 0.016 * Math.sin(beat * 2)) * this.settle();
     this.y = bob + hop;
     /* effects and lines */
-    if(a.fx){ this.fxT -= dt; if(this.fxT <= 0){ this.fxT = a.fx === "smoke" ? 0.2 : a.fx === "dust" ? 0.14 : a.fx === "zzz" ? 1.1 : a.fx === "foam" ? 0.08 : 0.55; this.w.fx(a.fx, this); } }
-    if(this.sayLater >= 0 && this.actT >= this.sayLater && !this.said){ this.said = true; this.w.say(this, pick(a.say)); }
+    if(a.fx){ this.fxT -= dt; if(this.fxT <= 0){ this.fxT = a.fx === "smoke" ? 0.2 : a.fx === "dust" ? 0.14 : a.fx === "zzz" ? 1.1 : a.fx === "foam" ? 0.08 : a.fx === "pee" ? 0.03 : 0.55; this.w.fx(a.fx, this); } }
+    if(this.sayLater >= 0 && this.actT >= this.sayLater && !this.said){ this.said = true; this.w.say(this, pick(a.say), a.fx === "pee"); }
     var flip = this.dir < 0 ? -1 : 1;
     this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + (this.w.floor - this.y).toFixed(1) + "px,0)";
     this.inner.style.transform = this.inner.style.webkitTransform =
@@ -958,6 +958,7 @@
     this.stage.appendChild(d);
     this.parts.push({ el: d, t: 0, life: 2.6, follow: b, kind: "say" });
   };
+  var PEE = { x: 0.313, y: 0.156 };      /* carrot tip, in character heights from his middle / the floor */
   World.prototype.fx = function(kind, b){
     var d = document.createElement("div"), H = b.h, p = { el: d, t: 0, kind: kind };
     if(kind === "notes"){ d.className = "bb2-fx note"; d.textContent = pick(["♪", "♫", "♬"]);
@@ -987,6 +988,16 @@
       for(var s4 = 0; s4 < 3; s4++){ var st = document.createElement("div"); st.className = "bb2-fx star"; st.textContent = "\u2605"; this.stage.appendChild(st);
         this.parts.push({ el: st, t: 0, life: 3.2, orbit: b, ph: s4 * 2.09, kind: "orbit" }); }
       return;
+    }
+    else if(kind === "pee"){
+      /* the snowman's carrot (Jesse, Christmas 2026): a stream from the tip, dribbling out for the last bit, and yellow snow */
+      if(!/^(tw_)?pee[23]/.test(b.frame || "") || /pee4/.test(b.frame)) return;
+      var left = 1 - b.actT / b.dur, pw = left > 0.38 ? 1 : left > 0.2 ? (Math.sin(b.t * 14) > 0.2 ? 0.45 : 0) : 0; if(!pw) return;
+      d.className = "bb2-fx pee"; p.x = b.x + b.dir * H * PEE.x; p.y = this.floor - b.y - H * PEE.y;
+      p.vx = b.dir * H * 0.7 * pw; p.vy = -H * 0.85 * pw; p.g = H * 3.2; p.still = true;
+      p.life = (0.85 * pw + Math.sqrt(0.7225 * pw * pw + 6.4 * PEE.y)) / 3.2;          /* gone as it lands */
+      if(!b.puddle || b.puddle.t >= b.puddle.life){ var pd = document.createElement("div"); pd.className = "bb2-fx puddle"; this.stage.appendChild(pd);
+        b.puddle = { el: pd, t: -p.life, life: 11, x: p.x + p.vx * p.life, y: this.floor - H * 0.01, vx: 0, vy: 0, grow: 3.4, still: true }; this.parts.push(b.puddle); }
     }
     else if(kind === "foam"){ if(b.frame !== "cheers") return; d.className = "bb2-fx foam";
       p.x = b.x + b.dir * b.wd * 0.25; p.y = this.floor - b.y - H * 0.95; p.vx = rnd(-60, 60); p.vy = -rnd(60, 140); p.g = 320; p.life = 1.1; }
@@ -1018,8 +1029,8 @@
       if(p.g) p.vy += p.g * dt;
       p.x += p.vx * dt; p.y += p.vy * dt;
       var sc = p.grow ? 1 + (p.grow - 1) * (p.t / p.life) : 1;
-      p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + (p.x + Math.sin(p.t * 3) * 6).toFixed(1) + "px," + p.y.toFixed(1) + "px,0) scale(" + sc.toFixed(2) + ")";
-      p.el.style.opacity = Math.min(1, a * 2).toFixed(2);
+      p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + (p.x + (p.still ? 0 : Math.sin(p.t * 3) * 6)).toFixed(1) + "px," + p.y.toFixed(1) + "px,0) scale(" + sc.toFixed(2) + ")";
+      p.el.style.opacity = Math.min(1, a * (p.still ? 8 : 2)).toFixed(2);
     }
   };
   World.prototype.tick = function(dt){
@@ -1577,6 +1588,7 @@
       if(newBeers.length && newT <= 0) newT = 4;
     },
     group: function(name){ group(name); },
+    act: function(name, act){ var b = anyone(name); if(b && ACTS[name] && ACTS[name][act]){ b.begin(act); return true; } return false; },
     smoko: function(){ smokoKey = "test" + Date.now(); startSmoko(); },
     /* the working day + the rest of LIFE: hours from the board's dim settings; test hooks */
     hours: function(open, close){ if(LIFE.allday) return; if(open != null && !isNaN(open)) LIFE.open = +open; if(close != null && !isNaN(close)) LIFE.close = +close; },
