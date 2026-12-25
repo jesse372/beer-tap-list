@@ -504,7 +504,7 @@
   Buddy.prototype.begin = function(name, opts){
     var a = this.rep[name]; if(!a) return;
     if(a.variants && !(opts && opts.exact)){               /* a special with several versions: any one that's painted in, not the last one again */
-      var me = this, vs = a.variants.filter(function(v){ var q = me.rep[v] && me.rep[v].seq, ok = !!q; for(var i = 0; q && i < q.length; i++) if(!ready(me.name, q[i])){ want(me.name, q[i], true); ok = false; } return ok && v !== me.lastVar; });
+      var me = this, vs = a.variants.filter(function(v){ var q = me.rep[v] && me.rep[v].seq, ok = !!q; for(var i = 0; q && i < q.length; i++) if(!ready(me.name, q[i])){ want(me.name, q[i], true); ok = false; } return ok && (v !== me.lastVar || v === a.variants[0]); });
       if(vs.length){ this.lastVar = pick(vs); this.begin(this.lastVar, { exact: true }); this.gapAt = this.t; return; }
     }
     if(this.g) return;                     /* never cut a gag short */

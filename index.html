@@ -637,6 +637,7 @@
   /* the beer pages and the painted scene keep their own ready-drawn layers: without this a Fire TV redraws the whole
      picture at the end of every page fade and can show black until it catches up (Jesse 12-25) */
   body.style-new .page{will-change:opacity}
+  body.style-new .clock{will-change:transform}
   body.style-new .nb-bgimg{will-change:transform}
   .nb-bg{position:absolute;left:0;top:0;width:100%;height:100%;background-size:cover;background-position:center}
   .nb-vignette{position:absolute;left:0;top:0;width:100%;height:100%;
@@ -1081,9 +1082,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/worlds.js?v=20261225-155537"></script>
-<script src="buddies/chars/cast.js?v=20261225-155537"></script>
-<script src="characters.js?v=20261225-155537"></script>
+<script src="buddies/worlds.js?v=20261225-160016"></script>
+<script src="buddies/chars/cast.js?v=20261225-160016"></script>
+<script src="characters.js?v=20261225-160016"></script>
 <script>
 (function(){
   "use strict";
@@ -1111,7 +1112,7 @@
     var d = new Date(), h = d.getHours(), m = d.getMinutes();
     var ap = h >= 12 ? "PM" : "AM";
     h = h % 12; if(h === 0) h = 12;
-    el("clock").textContent = h + ":" + (m < 10 ? "0" + m : m) + " " + ap;
+    var ct = h + ":" + (m < 10 ? "0" + m : m) + " " + ap; if(el("clock").textContent !== ct) el("clock").textContent = ct;
   }
   setInterval(tickClock, 15000);
 
@@ -1820,7 +1821,9 @@
     setTimeout(fitNames, 900); setTimeout(fitNames, 3000);
   }
 
+  var fitKey = "";
   function startRotate(seconds){
+    fitKey = "";
     if(rotateTimer) clearInterval(rotateTimer);
     if(pages.length < 2) return;
     rotateTimer = setInterval(function(){
@@ -1829,7 +1832,10 @@
       if(ps[pageIndex]) ps[pageIndex].classList.remove("on");
       if(ds[pageIndex]) ds[pageIndex].classList.remove("on");
       pageIndex = (pageIndex + 1) % ps.length;
-      fitNames();
+      /* names are measured again only if something could have changed them: measuring every card on every swap froze the TV
+         for a third of a second, seen as a black flash (Jesse 12-25, from the TV's own freeze report) */
+      var fk = lastStamp.length + "|" + window.innerWidth + "x" + window.innerHeight + "|" + (document.fonts ? document.fonts.size + document.fonts.status : "") + "|" + ps.length;
+      if(fk !== fitKey){ fitKey = fk; fitNames(); }
       if(ps[pageIndex]) ps[pageIndex].classList.add("on");
       if(ds[pageIndex]) ds[pageIndex].classList.add("on");
     }, seconds * 1000);
@@ -2123,7 +2129,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261225-155537";
+  var BUILD = "20261225-160016";
 
   (function(){
     function check(){
