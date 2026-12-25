@@ -1748,7 +1748,9 @@
     act: function(name, act, version){
       var b = anyone(name); if(!b || !ACTS[name] || !ACTS[name][act] || b.away || b.g) return false;
       var v = version && ACTS[name][act + version] ? act + version : act, q = ACTS[name][v].seq, ok = true; for(var i = 0; i < q.length; i++) if(!ready(name, q[i])){ ok = false; want(name, q[i], true); }
-      if(ok){ b.begin(v, version ? { exact: true } : null); b.gapAt = b.t; } return ok; },
+      if(ok){ b.begin(v, version ? { exact: true } : null); b.gapAt = b.t;
+        (ACTS[name][act].variants || []).forEach(function(o){ var s = ACTS[name][o] && ACTS[name][o].seq; if(s) s.forEach(function(f){ want(name, f); }); }); }   /* fetch the other versions ready for the next press */
+      return ok; },
     smoko: function(){ smokoKey = "test" + Date.now(); startSmoko(); },
     /* the working day + the rest of LIFE: hours from the board's dim settings; test hooks */
     hours: function(open, close){ if(LIFE.allday) return; if(open != null && !isNaN(open)) LIFE.open = +open; if(close != null && !isNaN(close)) LIFE.close = +close; },
