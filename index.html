@@ -637,7 +637,6 @@
   /* the beer pages and the painted scene keep their own ready-drawn layers: without this a Fire TV redraws the whole
      picture at the end of every page fade and can show black until it catches up (Jesse 12-25) */
   body.style-new .page{will-change:opacity}
-  body.style-new .clock{will-change:transform}
   body.style-new .nb-bgimg{will-change:transform}
   .nb-bg{position:absolute;left:0;top:0;width:100%;height:100%;background-size:cover;background-position:center}
   .nb-vignette{position:absolute;left:0;top:0;width:100%;height:100%;
@@ -732,7 +731,8 @@
   body.style-new #nbsub{display:block;position:absolute;left:0;right:0;top:calc(16.6 * var(--u));
     font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;font-size:calc(2.6 * var(--u));letter-spacing:.32em;
     text-indent:.32em;color:#fff3d6;text-transform:uppercase;text-shadow:0 2px 6px rgba(0,0,0,.8)}
-  body.style-new header .right{position:absolute;right:calc(2.2 * var(--uw));top:calc(2 * var(--u))}
+  /* sealed off: the minute changing must not make a TV lay out or redraw anything else */
+  body.style-new header .right{position:absolute;right:calc(2.2 * var(--uw));top:calc(2 * var(--u));width:calc(22 * var(--u));height:calc(4 * var(--u));text-align:right;contain:layout size;will-change:transform}
   body.style-new .clock{font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;font-size:calc(2.6 * var(--u));
     color:#fff3d6;letter-spacing:.1em;text-shadow:0 2px 6px rgba(0,0,0,.8);margin:0}
 
@@ -1082,9 +1082,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/worlds.js?v=20261225-160016"></script>
-<script src="buddies/chars/cast.js?v=20261225-160016"></script>
-<script src="characters.js?v=20261225-160016"></script>
+<script src="buddies/worlds.js?v=20261225-160843"></script>
+<script src="buddies/chars/cast.js?v=20261225-160843"></script>
+<script src="characters.js?v=20261225-160843"></script>
 <script>
 (function(){
   "use strict";
@@ -1114,7 +1114,8 @@
     h = h % 12; if(h === 0) h = 12;
     var ct = h + ":" + (m < 10 ? "0" + m : m) + " " + ap; if(el("clock").textContent !== ct) el("clock").textContent = ct;
   }
-  setInterval(tickClock, 15000);
+  function onMinute(){ tickClock(); setTimeout(onMinute, 60000 - (Date.now() - 7000) % 60000); }      /* and 7 seconds past, clear of the Fire TV's own on-the-minute work */
+  setTimeout(onMinute, 60000 - (Date.now() - 7000) % 60000);
 
   /* ---------- one card ---------- */
 
@@ -2129,7 +2130,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261225-160016";
+  var BUILD = "20261225-160843";
 
   (function(){
     function check(){
