@@ -1266,6 +1266,7 @@ body.ak a{color:inherit;text-decoration:none}
         <option value="2">Are you still drinking?</option>
         <option value="3">Kid's crayon scribble</option>
         <option value="4">The picture</option>
+        <option value="pee">Snowman pee (Christmas board)</option>
       </select>
     </div>
     <div class="tvrow">
@@ -3146,7 +3147,7 @@ body.ak a{color:inherit;text-decoration:none}
       btn.disabled = true;
       msg.textContent = "Go and look at the telly…";
       var pick = $("laughPick") ? $("laughPick").value : "";
-      workerPost("/laugh", pick === "" ? {} : { n: Number(pick) }, function(err, status){
+      workerPost("/laugh", pick === "" ? {} : isNaN(pick) ? { fx: pick } : { n: Number(pick) }, function(err, status){
         if(err || status !== 200) msg.textContent = "Couldn't reach the TV.";
         setTimeout(function(){
           btn.disabled = false;
