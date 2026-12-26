@@ -261,7 +261,7 @@
       var wd = WORLDS[wid];
       (wd.cast || []).forEach(function(c){
         var a = { zone: wd.z + c.where, fixed: true, slot: c.slot, scale: c.scale || 0.92, idle: IDLE };
-        (c.moves || []).forEach(function(m){ a[m.id] = A4(m.id, m.w != null ? m.w : 2, m.fps || 1.5, m.say, m.fx ? { fx: m.fx, gap: m.gap, variants: m.variants, write: m.write } : null, m.seq); });
+        (c.moves || []).forEach(function(m){ a[m.id] = A4(m.id, m.w != null ? m.w : 2, m.fps || 1.5, m.say, m.fx ? { fx: m.fx, gap: m.gap, variants: m.variants, write: m.write } : m.cut ? { cut: true } : null, m.seq); });
         ACTS[c.id] = a; WORLD_OF[c.id] = wid;
       });
     }
